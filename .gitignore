@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv*/
+venv/
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.uv/
+
+# Home Assistant dev instance used for the local boot verification
+.hass-demo/
+.hass-boot.log
+
+# macOS
+.DS_Store

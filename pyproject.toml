@@ -1,0 +1,44 @@
+[project]
+name = "sonoff-zha-integration"
+version = "0.1.0"
+description = "SONOFF official Home Assistant ZHA support package: bundled quirks and automation blueprints"
+readme = "README.md"
+requires-python = ">=3.13"
+license = { text = "Proprietary" }
+
+[project.optional-dependencies]
+# Pinned to the stack of a recent Home Assistant release; the integration
+# itself declares 2026.11 as its minimum (see hacs.json), so these dev-only
+# pins only need to be recent enough to exercise the same APIs.
+dev = [
+    "zigpy==2.5.2",
+    "zha-quirks==2.5.1",
+    "zha==2.5.2",
+    "pytest>=8",
+    "pytest-asyncio>=0.24",
+    "pyyaml>=6",
+    "ruff>=0.6",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# The quirk modules are self-contained (they must keep working when ZHA loads
+# them from custom_quirks_path), so tests import them as top-level modules the
+# same way; the integration's HA-facing modules are loaded from file instead.
+pythonpath = [".", "tests", "custom_components/sonoff_zha/quirks"]
+asyncio_mode = "strict"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 88
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "D", "UP", "B"]
+ignore = ["D203", "D213"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D100", "D103"]
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true

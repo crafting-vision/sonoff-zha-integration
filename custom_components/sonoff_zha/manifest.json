@@ -1,0 +1,12 @@
+{
+  "domain": "sonoff_zha",
+  "name": "SONOFF ZHA Support",
+  "codeowners": ["@SONOFF"],
+  "config_flow": true,
+  "dependencies": ["zha"],
+  "documentation": "https://help.sonoff.tech/docs/SNZB02DR2",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/Sonoff-Official/sonoff-zha-integration/issues",
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

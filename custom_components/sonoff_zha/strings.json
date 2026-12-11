@@ -1,0 +1,10 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "SONOFF ZHA Support",
+        "description": "SONOFF official ZHA device support: bundled quirks and automation blueprints for SONOFF Zigbee devices that have not been merged into Home Assistant's built-in quirk library yet. Enabling it registers the bundled quirks and installs the bundled blueprints; nothing else to configure."
+      }
+    }
+  }
+}
