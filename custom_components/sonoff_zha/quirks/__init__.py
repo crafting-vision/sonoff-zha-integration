@@ -32,6 +32,8 @@ for the knowledge-base provenance and the upstream coverage notes):
   a tamper binary sensor.
 - `sonoff_snzb06p24`: SNZB-06P24 mmWave presence sensor with detection
   zones, radar sensitivity and a spatial learning workflow.
+- `sonoff_snzb09p`: SNZB-09P (SenseGuard) indoor siren with alarm
+  configuration, alarm control and battery masking on external power.
 
 Every model above except the SNZB-02DR2 has NO upstream zhaquirks entry; the
 cold-start consequence differs accordingly (see ``quirk_check_logic.py``).
@@ -63,6 +65,7 @@ BUNDLED_QUIRK_MODULES = (
     "sonoff_snzb03pr2",
     "sonoff_snzb04pr2",
     "sonoff_snzb06p24",
+    "sonoff_snzb09p",
 )
 
 for _module_name in BUNDLED_QUIRK_MODULES:

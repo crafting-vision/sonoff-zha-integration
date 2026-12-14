@@ -11,6 +11,7 @@ import sonoff_snzb02ul  # noqa: F401
 import sonoff_snzb03pr2  # noqa: F401
 import sonoff_snzb04pr2  # noqa: F401
 import sonoff_snzb06p24  # noqa: F401
+import sonoff_snzb09p  # noqa: F401
 
 # Importing registers the quirk (and, for the 02DR2 first, the built-in
 # snzb02d) into ZHA's global registry. Each module is imported the same way
@@ -74,6 +75,10 @@ MODEL_SIGNATURES = {
     # mmWave presence sensor: occupancy + illuminance + private cluster.
     "SNZB-06P24": _signature(
         [0x0000, 0x0001, 0x0003, 0x0400, 0x0406, 0xFC11]
+    ),
+    # Indoor siren: IAS zone + IAS WD + power + private cluster.
+    "SNZB-09P": _signature(
+        [0x0000, 0x0001, 0x0003, 0x0500, 0x0502, 0xFC11]
     ),
 }
 
