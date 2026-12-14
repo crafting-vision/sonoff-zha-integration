@@ -39,6 +39,10 @@ ignore = ["D203", "D213"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["D100", "D103"]
+# The bundled quirk modules vendore the knowledge-base scripts' protocol
+# code verbatim (see each module's docstring); their original line wrapping
+# is kept as-is instead of reformatting the vendored code.
+"custom_components/sonoff_zha/quirks/*" = ["E501"]
 
 [tool.ruff.lint.isort]
 force-sort-within-sections = true

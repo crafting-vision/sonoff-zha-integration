@@ -5,9 +5,11 @@ from __future__ import annotations
 from unittest import mock
 
 import pytest
+import sonoff_snzb02b  # noqa: F401
 
-# Importing registers the quirk (and, first, the built-in snzb02d) into ZHA's
-# global registry.
+# Importing registers the quirk (and, for the 02DR2 first, the built-in
+# snzb02d) into ZHA's global registry. Each module is imported the same way
+# the integration's quirks package imports them.
 import sonoff_snzb02dr2  # noqa: F401
 import zigpy.application
 import zigpy.device
@@ -15,20 +17,38 @@ import zigpy.endpoint
 import zigpy.types as t
 from zigpy.zdo import types as zdo_t
 
-#: Placeholder endpoint signature for the SNZB-02DR2 (battery temperature and
-#: humidity sensor). The quirk v2 match is on manufacturer/model only, so the
-#: cluster lists below do not gate registration/resolution tests; they only
-#: need 0xFC11 present so the replaced custom cluster exists on the quirked
-#: device. NOT a real-device capture — real-device verification is owned by
-#: the demo owner (hardware out of scope here).
-SNZB02DR2_SIGNATURE = {
-    1: {
-        "profile_id": 260,
-        "device_type": zdo_t.LogicalType.EndDevice,
-        "in_clusters": [0x0000, 0x0001, 0x0003, 0x0402, 0x0405, 0xFC11],
-        "out_clusters": [0x0003, 0x0019],
-    },
+
+def _signature(
+    in_clusters: list[int], out_clusters: list[int] | None = None
+) -> dict[int, dict]:
+    """Build a plausible single-endpoint battery-device signature."""
+    return {
+        1: {
+            "profile_id": 260,
+            "device_type": zdo_t.LogicalType.EndDevice,
+            "in_clusters": in_clusters,
+            "out_clusters": [0x0019] if out_clusters is None else out_clusters,
+        }
+    }
+
+
+#: Placeholder endpoint signatures per model. The quirks v2 match is on
+#: manufacturer/model only, so the cluster lists below do not gate
+#: registration/resolution tests; they only need the replaced clusters
+#: present so the quirked device exposes them. NOT real-device captures —
+#: the 02DR2/04PR2 lists come from the knowledge-base material, the rest are
+#: reconstructions from the quirk modules' clusters. Real-device verification
+#: is owned by the demo owner (hardware out of scope here).
+MODEL_SIGNATURES = {
+    # Knowledge base: "Device signature (confirmed via ZHA diagnostics)".
+    "SNZB-02DR2": _signature(
+        [0x0000, 0x0001, 0x0003, 0x0402, 0x0405, 0xFC11]
+    ),
+    # Battery temperature/humidity sensor with the private 0xFC11 cluster.
+    "SNZB-02B": _signature([0x0000, 0x0001, 0x0003, 0x0402, 0x0405, 0xFC11]),
 }
+
+SNZB02DR2_SIGNATURE = MODEL_SIGNATURES["SNZB-02DR2"]
 
 
 @pytest.fixture
@@ -73,7 +93,9 @@ def build_zigpy_device(
         descriptor_capability_field=zdo_t.NodeDescriptor.DescriptorCapability.NONE,
     )
 
-    for ep_id, ep_signature in (signature or SNZB02DR2_SIGNATURE).items():
+    for ep_id, ep_signature in (
+        signature or MODEL_SIGNATURES.get(model, SNZB02DR2_SIGNATURE)
+    ).items():
         endpoint = device.add_endpoint(ep_id)
         endpoint.status = zigpy.endpoint.Status.ZDO_INIT
         endpoint.profile_id = ep_signature["profile_id"]
@@ -84,6 +106,20 @@ def build_zigpy_device(
             endpoint.add_output_cluster(cluster_id)
 
     return device
+
+
+def resolve_zigpy_device(
+    app: mock.MagicMock,
+    manufacturer: str = "SONOFF",
+    model: str = "SNZB-02DR2",
+    signature: dict | None = None,
+) -> zigpy.device.Device:
+    """Build a raw zigpy device and resolve it through ZHA's real registry."""
+    from zhaquirks import ZHA_DEVICE_REGISTRY
+
+    return ZHA_DEVICE_REGISTRY.resolve(
+        build_zigpy_device(app, manufacturer, model, signature)
+    )
 
 
 @pytest.fixture

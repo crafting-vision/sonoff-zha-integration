@@ -10,17 +10,22 @@ load time, which happens AFTER ZHA set up on a cold start (``zha`` is a
 manifest dependency) — the gap this leaves is closed by
 ``_async_ensure_quirk_applied`` there.
 
-Bundled quirks:
+Bundled quirks (each registers itself at import; see the module docstrings
+for the knowledge-base provenance and the upstream coverage notes):
 
-- `sonoff_snzb02dr2`: SONOFF SNZB-02DR2 (AirGuard TH) LCD temperature and
-  humidity sensor. Vendored from the official SONOFF knowledge-base package
-  and reviewed before inclusion; see that module's docstring for the
-  provenance and the upstream conflict notes.
+- `sonoff_snzb02dr2`: SNZB-02DR2 (AirGuard TH) LCD temperature/humidity
+  sensor with remote sensor slots. The upstream ``zhaquirks.sonoff.snzb02d``
+  also maps this model (comfort settings only); ours registers a dedicated
+  entry that wins and adds the remote-sensor entities.
+- `sonoff_snzb02b`: SNZB-02B (AirGuard TH Lite) temperature/humidity sensor
+  with calibration offsets and a calculated dew point/VPD cluster.
+
+Every model above except the SNZB-02DR2 has NO upstream zhaquirks entry; the
+cold-start consequence differs accordingly (see ``quirk_check_logic.py``).
 
 No quirk import can break the integration: an error importing a quirk is
-logged with its traceback and leaves the module attribute set to None, so the
-rest of the integration (and the other quirks, once there are more) keeps
-working.
+logged with its traceback and leaves the module attribute set to None, so
+the rest of the integration (and the other quirks) keeps working.
 
 Each quirk module must be self-contained (it must not import from
 ``custom_components.sonoff_zha.*`` other than ``quirks.*``) so it keeps working
@@ -28,16 +33,33 @@ even if ZHA loads it via ``custom_quirks_path`` instead of via this
 integration's import path.
 """
 
+import importlib
 import logging
 
 _LOGGER = logging.getLogger(__name__)
 
-try:
-    from . import sonoff_snzb02dr2  # noqa: F401  -- import for side-effect
-except Exception:  # e.g. a ZHA API it relies on removed by a later HA release
-    # Fail here, loudly, rather than taking the whole integration down with it.
-    sonoff_snzb02dr2 = None
-    _LOGGER.exception(
-        "Could not load the SONOFF SNZB-02DR2 quirk; SNZB-02DR2 devices keep "
-        "ZHA's built-in quirk, without the remote sensor entities"
-    )
+#: Bundled quirk module names, in import order. The integration iterates
+#: this tuple to read each module's registration state for the cold-boot
+#: check; the attribute of the same name on this package holds the imported
+#: module (or None when its import failed).
+BUNDLED_QUIRK_MODULES = (
+    "sonoff_snzb02dr2",
+    "sonoff_snzb02b",
+)
+
+for _module_name in BUNDLED_QUIRK_MODULES:
+    try:
+        globals()[_module_name] = importlib.import_module(
+            f".{_module_name}", __package__
+        )
+    except Exception:  # e.g. a ZHA API it relies on removed by a later HA release
+        # Fail here, loudly, rather than taking the whole integration down
+        # with it: the integration still loads and the other quirks still
+        # apply. The module attribute stays None and the cold-boot check
+        # skips the model (fail-closed).
+        globals()[_module_name] = None
+        _LOGGER.exception(
+            "Could not load the bundled %s quirk; the device keeps whatever "
+            "support ZHA provides without it",
+            _module_name,
+        )
