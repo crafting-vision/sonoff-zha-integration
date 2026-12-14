@@ -5,6 +5,7 @@ from __future__ import annotations
 from unittest import mock
 
 import pytest
+import sonoff_mini_zb1  # noqa: F401
 import sonoff_snzb02b  # noqa: F401
 
 # Importing registers the quirk (and, for the 02DR2 first, the built-in
@@ -79,6 +80,18 @@ MODEL_SIGNATURES = {
     # Indoor siren: IAS zone + IAS WD + power + private cluster.
     "SNZB-09P": _signature(
         [0x0000, 0x0001, 0x0003, 0x0500, 0x0502, 0xFC11]
+    ),
+    # MINI-ZB1 smart relay family (GSP/GS/GP): the quirk removes the
+    # ElectricalMeasurement and Metering clusters (the firmware reports
+    # through 0xFC11) and, on the 1GP, the OnOff cluster as well.
+    "MINI-ZB1GSP": _signature(
+        [0x0000, 0x0003, 0x0006, 0x0702, 0x0B04, 0xFC11]
+    ),
+    "MINI-ZB1GS": _signature(
+        [0x0000, 0x0003, 0x0006, 0x0702, 0x0B04, 0xFC11]
+    ),
+    "MINI-ZB1GP": _signature(
+        [0x0000, 0x0003, 0x0006, 0x0702, 0x0B04, 0xFC11]
     ),
 }
 

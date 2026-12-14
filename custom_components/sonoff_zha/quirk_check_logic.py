@@ -29,6 +29,12 @@ from ``custom_quirks_path``, which ZHA purges and re-registers in front at
 every gateway start — would land on that quirk again, so it does not count;
 better no auto-heal than a spurious full Zigbee restart on every boot
 forever.
+
+Bundled quirk modules come in two shapes — the usual one-model module and
+the multi-model module (a single knowledge-base script registering a device
+family, e.g. MINI-ZB1GSP/GS/GP; see ``module_quirk_states``). Both feed the
+same per-model state table and the same decision; only the state extraction
+differs.
 """
 
 from __future__ import annotations
@@ -126,6 +132,57 @@ def quirk_state(module: Any) -> QuirkModelCheck | None:
     )
 
 
+def module_quirk_states(module: Any) -> tuple[QuirkModelCheck, ...]:
+    """Read the registration state of ONE bundled quirk module.
+
+    Two module shapes exist; both fail closed on anything unexpected:
+
+    - the usual single-model module (MANUFACTURER/MODEL/REGISTRY_ENTRY/
+      BUILTIN_ENTRY/quirk_is_effective()) — one state, or none;
+    - a multi-model module (one knowledge-base script registering a device
+      family, e.g. the MINI-ZB1 script): it exposes REGISTRY_ENTRIES (a
+      mapping model -> registry entry), optionally BUILTIN_ENTRIES (a
+      mapping model -> upstream entry replaced; empty where upstream has
+      none) and quirk_is_effective(model) — one state per model whose
+      entry registered. A module exposing BOTH shapes is read through the
+      multi-model mapping only.
+
+    The decision logic (``decide_zha_reload``) and the reload mechanism
+    are identical for both shapes: this only enumerates the state table.
+    """
+    entries = getattr(module, "REGISTRY_ENTRIES", None)
+    if isinstance(entries, Mapping) and entries:
+        manufacturer = getattr(module, "MANUFACTURER", None)
+        if not isinstance(manufacturer, str):
+            return ()
+        builtin_entries = getattr(module, "BUILTIN_ENTRIES", None)
+        if not isinstance(builtin_entries, Mapping):
+            builtin_entries = {}
+        states = []
+        for model, entry in entries.items():
+            if entry is None:
+                continue
+            try:
+                effective = module.quirk_is_effective(model) is True
+            except Exception:  # noqa: BLE001 - fail closed
+                effective = False
+            builtin_entry = builtin_entries.get(model)
+            if builtin_entry is entry:
+                builtin_entry = None
+            states.append(
+                QuirkModelCheck(
+                    model_info=(manufacturer, model),
+                    registry_entry=entry,
+                    builtin_entry=builtin_entry,
+                    effective=effective,
+                )
+            )
+        return tuple(states)
+
+    state = quirk_state(module)
+    return (state,) if state is not None else ()
+
+
 def bundled_quirk_states(quirks_package: Any) -> tuple[QuirkModelCheck, ...]:
     """Read the registration state of every bundled quirk of the package.
 
@@ -137,9 +194,7 @@ def bundled_quirk_states(quirks_package: Any) -> tuple[QuirkModelCheck, ...]:
     names = getattr(quirks_package, "BUNDLED_QUIRK_MODULES", ())
     states = []
     for name in names:
-        state = quirk_state(getattr(quirks_package, name, None))
-        if state is not None:
-            states.append(state)
+        states.extend(module_quirk_states(getattr(quirks_package, name, None)))
     return tuple(states)
 
 

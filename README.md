@@ -23,6 +23,9 @@ Maintained by the SONOFF CUBE team. Not published yet — all external releases 
 | SenseGuard DW Gen2 | SNZB-04PR2 | `sonoff_snzb04pr2` | — | not covered (open PRs #5690/#5131) | **未验证 / not verified** |
 | mmWave presence sensor | SNZB-06P24 | `sonoff_snzb06p24` | — | not covered (open PR #4907) | **未验证 / not verified** |
 | SenseGuard indoor siren | SNZB-09P | `sonoff_snzb09p` | — | not covered (open PR #5136) | **未验证 / not verified** |
+| Smart relay (metered) | MINI-ZB1GSP | `sonoff_mini_zb1` | — | not covered (open PRs #5155/#5186) | **未验证 / not verified** |
+| Smart relay | MINI-ZB1GS | `sonoff_mini_zb1` | — | not covered (open PRs #5155/#5186) | **未验证 / not verified** |
+| Smart relay (dry contact) | MINI-ZB1GP | `sonoff_mini_zb1` | — | not covered (open PRs #5155/#5186) | **未验证 / not verified** |
 
 All quirks and blueprints are vendored from the official SONOFF knowledge-base packages (per-module provenance with the source file name and sha256 in each module's docstring), reviewed as untrusted data before inclusion; the protocol semantics are the knowledge-base versions.
 
@@ -35,6 +38,7 @@ All quirks and blueprints are vendored from the official SONOFF knowledge-base p
 - **SNZB-04PR2**: tamper binary sensor (0xFC11/0x2000, plain uint8 reports), suppressing the default entities from the device's OnOff output cluster.
 - **SNZB-06P24**: occupancy timeout (0x0406/0x0010), illumination offset and radar sensitivity (0xFC11/0x2018, 0x2021), eight detection-zone switches mapped onto the 0xFC11/0x2016 bitmap (zone 1 couples the two closest bands), a spatial-learning button (command 0x04/0xFD, eWeLink code 0x1286) with countdown and UI state driven by the device's reports.
 - **SNZB-09P**: alarm sound/light switches, sound type and volume selects and alarm duration (0xFC11/0x2022–0x2026), a "Siren on" switch mapped to the alarm command 0x0F (start/stop sub-commands) and kept in sync by the device's state reports, external power and tamper binary sensors, and a battery mask (unknown while on external power) — the default IAS Zone/IAS WD entities are suppressed.
+- **MINI-ZB1 family (MINI-ZB1GSP / MINI-ZB1GS / MINI-ZB1GP)**: relay settings (network LED, turbo mode, delayed power-on, external trigger mode with detach relay), external-trigger action events (single/double/long-press, switch on/off) as device automation triggers, electrical fault reports as ZHA events, and — on the metered 1GSP/1GP — current/voltage/power/frequency, daily/monthly/total forward/reverse energy, run-time counters and the electrical-protection thresholds (overcurrent/overload/over-/under-voltage with enables and auto-recover) edited through the local fast-scene cluster (0xFBFD), which merges individual entity writes into one aggregate write (0xFC11/0x7016) and mirrors the device's reports back; the 1GP additionally removes the standard OnOff cluster and suppresses its default entities (the relay is driven through the external switch only). One module registers all three models (a multi-model quirk module: `REGISTRY_ENTRIES`/`quirk_is_effective(model)` instead of the single-model protocol). The knowledge base ships three generations of this script; the newest ("mini-zb1 family (4)", 2026-10-28) is the one vendored — it adds the fault events, fixes the energy sensors' state classes and decodes the firmware's two's-complement power reports (see the module docstring for the full source-selection rationale).
 
 ## What this demo package contains
 
