@@ -10,6 +10,7 @@ import sonoff_hydro_duo  # noqa: F401
 import sonoff_hydro_one  # noqa: F401
 import sonoff_mini_zb1  # noqa: F401
 import sonoff_mini_zbdim  # noqa: F401
+import sonoff_s61szbtpb  # noqa: F401
 import sonoff_snzb02b  # noqa: F401
 
 # Importing registers the quirk (and, for the 02DR2 first, the built-in
@@ -146,6 +147,11 @@ MODEL_SIGNATURES = {
     # bundled quirk) + standard measurement/diagnostics clusters.
     "TP-WGZBA": _signature(
         [0x0000, 0x0003, 0x0201, 0x0402, 0x0405, 0x0702, 0xFC11]
+    ),
+    # Smart socket (EU Schuko variant family of S60ZBTPF): OnOff +
+    # Metering + ElectricalMeasurement + private.
+    "S61SZBTPB": _signature(
+        [0x0000, 0x0003, 0x0006, 0x0702, 0x0B04, 0xFC11]
     ),
 }
 

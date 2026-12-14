@@ -61,6 +61,9 @@ for the knowledge-base provenance and the upstream coverage notes):
   remapping, the temporary-mode UI, the weekly schedule editor, radar
   presence configuration, display/relay/overheat/NTC diagnostics and
   the remote temperature source.
+- `sonoff_s61szbtpb`: S61SZBTPB smart socket: overload-protection
+  thresholds (force-enabled before writes), a clear-energy button, a
+  threshold-protection binary sensor and the network LED.
 
 Every model above except the SNZB-02DR2 has NO upstream zhaquirks entry; the
 cold-start consequence differs accordingly (see ``quirk_check_logic.py``).
@@ -99,6 +102,7 @@ BUNDLED_QUIRK_MODULES = (
     "sonoff_hydro_duo",
     "sonoff_hydro_one",
     "sonoff_tp_wgzba",
+    "sonoff_s61szbtpb",
 )
 
 for _module_name in BUNDLED_QUIRK_MODULES:
