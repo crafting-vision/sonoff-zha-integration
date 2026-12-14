@@ -15,6 +15,8 @@ data and the response builder deliberately do not). The assertions lock:
   catalog is stale, nothing registered is missing), and in the response
   every model reports ``registered`` live-true;
 - the response envelope: count matches, field order, manufacturer;
+- the usage-guide paths: every row's ``documentation`` points at an
+  existing file under ``docs/devices/``, one guide per device page;
 - fail-closed: a quirk module whose effectiveness check raises reports
   ``registered`` false without breaking the response.
 """
@@ -224,6 +226,50 @@ def test_response_sources_are_the_knowledge_base_files():
     assert by_model["SWV-ZNU"]["source_file"] == "Hydro One ZHA script.py"
     assert by_model["TP-WGZBA"]["source_file"] == "tp_wgzba.py"
     assert by_model["S61SZBTPB"]["source_file"] == "S61SZBTPB.py"
+
+
+# --------------------------------------------------------------------------- #
+# Usage-guide paths (docs/devices/)
+# --------------------------------------------------------------------------- #
+
+
+def test_every_row_points_at_a_real_usage_guide():
+    catalog = _catalog()
+
+    for device in catalog.BUNDLED_DEVICES:
+        assert device.documentation.startswith("docs/devices/"), device.model
+        assert (_PACKAGE_DIR / device.documentation).is_file(), device.documentation
+
+
+def test_usage_guide_paths_follow_the_device_pages():
+    catalog = _catalog()
+    by_model = {d.model: d for d in catalog.BUNDLED_DEVICES}
+
+    # one guide per knowledge-base device page, shared by its models
+    assert by_model["SNZB-02DR2"].documentation == "docs/devices/snzb-02dr2.md"
+    assert by_model["SNZB-02UL"].documentation == "docs/devices/snzb-02ul.md"
+    for model in ("MINI-ZB1GSP", "MINI-ZB1GS", "MINI-ZB1GP"):
+        assert by_model[model].documentation == "docs/devices/mini-zb1-family.md"
+    for model in ("SWV-ZF2E", "SWV-ZF2U", "SWV-ZF2", "SWV-ZN2E", "SWV-ZN2U"):
+        assert by_model[model].documentation == "docs/devices/hydro-duo.md"
+    for model in ("SWV-ZFU", "SWV-ZFE"):
+        assert by_model[model].documentation == "docs/devices/hydro-one.md"
+    for model in ("SWV-ZNU", "SWV-ZNE"):
+        assert by_model[model].documentation == "docs/devices/hydro-one-lite.md"
+    assert by_model["TP-WGZBA"].documentation == "docs/devices/tp-wgzba.md"
+    assert by_model["S61SZBTPB"].documentation == "docs/devices/s61szbtpb.md"
+
+
+def test_response_carries_the_usage_guide_path():
+    catalog = _catalog()
+    quirks = _quirks_package()
+
+    response = catalog.bundled_devices_response(quirks)
+
+    by_model = {d["model"]: d for d in response["devices"]}
+    assert by_model["SNZB-02B"]["documentation"] == "docs/devices/snzb-02b.md"
+    for row in response["devices"]:
+        assert row["documentation"].startswith("docs/devices/")
 
 
 # --------------------------------------------------------------------------- #

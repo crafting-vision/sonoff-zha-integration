@@ -19,7 +19,7 @@
           },
           "devices": {
             "name": "Devices",
-            "description": "One row per supported model: model, manufacturer, display name, quirk module, knowledge-base source file and package, bundled blueprints, upstream coverage note, the real-device verification label and whether the model's quirk is registered and winning right now."
+            "description": "One row per supported model: model, manufacturer, display name, quirk module, knowledge-base source file and package, bundled blueprints, upstream coverage note, the real-device verification label, the path of the per-device usage guide (relative to the custom_components/sonoff_zha directory) and whether the model's quirk is registered and winning right now."
           },
           "real_device_verification": {
             "name": "Real-device verification",

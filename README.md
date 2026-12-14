@@ -108,7 +108,7 @@ To take an updated bundled version after editing a blueprint: delete your copy i
 
 ### What's in the package? (the `list_bundled_devices` action)
 
-With the integration enabled, Developer Tools → Actions (`设置 → 工具 → 动作`) offers **SONOFF ZHA Support: List bundled devices / 列出本包支持的设备**. It is a response action: one click returns every model this package currently supports — model, display name, quirk module, knowledge-base source file and package, bundled blueprints, upstream coverage note (with the open PR numbers), live registration state and the real-device verification label (uniformly "未验证 / not verified" until hardware says otherwise). It is the one-click answer to "what does installing this package get me?" and doubles as the acceptance/demo view.
+With the integration enabled, Developer Tools → Actions (`设置 → 工具 → 动作`) offers **SONOFF ZHA Support: List bundled devices / 列出本包支持的设备**. It is a response action: one click returns every model this package currently supports — model, display name, quirk module, knowledge-base source file and package, bundled blueprints, upstream coverage note (with the open PR numbers), the per-device usage guide path (`docs/devices/…` inside the integration directory), live registration state and the real-device verification label (uniformly "未验证 / not verified" until hardware says otherwise). It is the one-click answer to "what does installing this package get me?" and doubles as the acceptance/demo view.
 
 ### Cold-start safety net
 

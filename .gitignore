@@ -16,3 +16,6 @@ venv/
 
 # macOS
 .DS_Store
+
+# Worker scratch space (KB text dumps, analysis scripts) — never committed
+scratch/

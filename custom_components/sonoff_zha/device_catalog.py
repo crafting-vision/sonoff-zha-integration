@@ -13,7 +13,10 @@ development; the owner coordinates the hardware tests).
 
 The upstream status text is intentionally bilingual and short — the
 service response doubles as the owner's one-click acceptance view, and
-the PR numbers are the actionable part.
+the PR numbers are the actionable part. Each row also carries the path
+of its usage guide (``documentation``, relative to this integration's
+directory) — the per-device "what you get / how to use it" files under
+``docs/devices/``.
 """
 
 from __future__ import annotations
@@ -48,6 +51,9 @@ class BundledDevice:
     upstream_status: str = ""
     #: Always "未验证 / not verified" until real hardware says otherwise.
     real_device_verification: str = NOT_VERIFIED
+    #: Path of the usage guide, relative to this integration's
+    #: directory (e.g. "docs/devices/snzb-02dr2.md").
+    documentation: str = ""
 
 
 BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
@@ -57,6 +63,7 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
         quirk_module="sonoff_snzb02dr2",
         source_file="snzb02dr2.py",
         source_package="SNZB-02DR2_HA_ConfigFiles.zip",
+        documentation="docs/devices/snzb-02dr2.md",
         blueprints=("Remote-SNZB-02DR2.yaml",),
         upstream_status=(
             "upstream maps the model (comfort settings only); this package's "
@@ -70,6 +77,7 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
         quirk_module="sonoff_snzb02b",
         source_file="snzb02b.py",
         source_package="SNZB-02B_ZHA_Script.zip",
+        documentation="docs/devices/snzb-02b.md",
         upstream_status=(
             "not covered upstream (open PRs #5783/#5968/#5340) / "
             "上游未覆盖（开放 PR #5783/#5968/#5340）"
@@ -81,6 +89,7 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
         quirk_module="sonoff_snzb02m",
         source_file="snzb02m(Td&es).py",
         source_package="SNZB-02M_AirGuard_TH_Pressure_ZHA_Script.zip",
+        documentation="docs/devices/snzb-02m.md",
         upstream_status=(
             "not covered upstream (open PR #5955) / 上游未覆盖（开放 PR #5955）"
         ),
@@ -91,6 +100,7 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
         quirk_module="sonoff_snzb02ul",
         source_file="snzb02ul.py",
         source_package="SNZB-02UL_HA_Config.zip",
+        documentation="docs/devices/snzb-02ul.md",
         blueprints=(
             "remote_sources_snzb02ul.yaml",
             "weather_response_snzb02ul.yaml",
@@ -105,6 +115,7 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
         quirk_module="sonoff_snzb03pr2",
         source_file="SNZB-03PR2.py",
         source_package="SNZB-03PR2_ZHA_Script.zip",
+        documentation="docs/devices/snzb-03pr2.md",
         upstream_status=(
             "not covered upstream (open PR #4714) / 上游未覆盖（开放 PR #4714）"
         ),
@@ -115,6 +126,7 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
         quirk_module="sonoff_snzb04pr2",
         source_file="SNZB-04PR2_ZHA_Script.py",
         source_package="SenseGuardDWGen2_ZHA_Script.zip",
+        documentation="docs/devices/snzb-04pr2.md",
         upstream_status=(
             "not covered upstream (open PRs #5690/#5131) / "
             "上游未覆盖（开放 PR #5690/#5131）"
@@ -126,6 +138,7 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
         quirk_module="sonoff_snzb06p24",
         source_file="SNZB-06P24.py",
         source_package="SNZB-06P24_ZHA_Script.zip",
+        documentation="docs/devices/snzb-06p24.md",
         upstream_status=(
             "not covered upstream (open PR #4907) / 上游未覆盖（开放 PR #4907）"
         ),
@@ -136,6 +149,7 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
         quirk_module="sonoff_snzb09p",
         source_file="SNZB-09P.py",
         source_package="SNZB-09P_ZHA_Script.zip",
+        documentation="docs/devices/snzb-09p.md",
         upstream_status=(
             "not covered upstream (open PR #5136) / 上游未覆盖（开放 PR #5136）"
         ),
@@ -146,6 +160,7 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
         quirk_module="sonoff_mini_zb1",
         source_file="mini-zb1 family (4).py",
         source_package="mini-zb1_family_(4).zip",
+        documentation="docs/devices/mini-zb1-family.md",
         upstream_status=(
             "not covered upstream (open PRs #5155/#5186) / "
             "上游未覆盖（开放 PR #5155/#5186）"
@@ -157,6 +172,7 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
         quirk_module="sonoff_mini_zb1",
         source_file="mini-zb1 family (4).py",
         source_package="mini-zb1_family_(4).zip",
+        documentation="docs/devices/mini-zb1-family.md",
         upstream_status=(
             "not covered upstream (open PRs #5155/#5186) / "
             "上游未覆盖（开放 PR #5155/#5186）"
@@ -168,6 +184,7 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
         quirk_module="sonoff_mini_zb1",
         source_file="mini-zb1 family (4).py",
         source_package="mini-zb1_family_(4).zip",
+        documentation="docs/devices/mini-zb1-family.md",
         upstream_status=(
             "not covered upstream (open PRs #5155/#5186) / "
             "上游未覆盖（开放 PR #5155/#5186）"
@@ -179,6 +196,7 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
         quirk_module="sonoff_mini_zbdim",
         source_file="mini-zbdim.py",
         source_package="mini-zbdim.py (direct attachment)",
+        documentation="docs/devices/mini-zbdim.md",
         upstream_status=(
             "not covered upstream (open PRs #5759/#4492) / "
             "上游未覆盖（开放 PR #5759/#4492）"
@@ -190,6 +208,7 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
         quirk_module="sonoff_basic_zb1gsp",
         source_file="basic-zb1gsp (3).py",
         source_package="basic-zb1gsp_(3).zip",
+        documentation="docs/devices/basic-zb1gsp.md",
         upstream_status=(
             "not covered upstream (open PR #5033) / 上游未覆盖（开放 PR #5033）"
         ),
@@ -200,6 +219,7 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
         quirk_module="sonoff_hydro_duo",
         source_file="Hydro DUO ZHA script.py",
         source_package="Hydro_DUO_ZHA_Script.zip",
+        documentation="docs/devices/hydro-duo.md",
         upstream_status=(
             "not covered upstream (open PRs #5110/#5378) / "
             "上游未覆盖（开放 PR #5110/#5378）"
@@ -211,6 +231,7 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
         quirk_module="sonoff_hydro_duo",
         source_file="Hydro DUO ZHA script.py",
         source_package="Hydro_DUO_ZHA_Script.zip",
+        documentation="docs/devices/hydro-duo.md",
         upstream_status=(
             "not covered upstream (open PRs #5110/#5378) / "
             "上游未覆盖（开放 PR #5110/#5378）"
@@ -222,6 +243,7 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
         quirk_module="sonoff_hydro_duo",
         source_file="Hydro DUO ZHA script.py",
         source_package="Hydro_DUO_ZHA_Script.zip",
+        documentation="docs/devices/hydro-duo.md",
         upstream_status=(
             "not covered upstream (open PRs #5110/#5378) / "
             "上游未覆盖（开放 PR #5110/#5378）"
@@ -233,6 +255,7 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
         quirk_module="sonoff_hydro_duo",
         source_file="Hydro DUO ZHA script.py",
         source_package="Hydro_DUO_ZHA_Script.zip",
+        documentation="docs/devices/hydro-duo.md",
         upstream_status=(
             "not covered upstream; model unknown to Zigbee2MQTT, claimed by the "
             "knowledge-base script / 上游未覆盖；Z2M 无此型号，知识库脚本声明"
@@ -244,6 +267,7 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
         quirk_module="sonoff_hydro_duo",
         source_file="Hydro DUO ZHA script.py",
         source_package="Hydro_DUO_ZHA_Script.zip",
+        documentation="docs/devices/hydro-duo.md",
         upstream_status=(
             "not covered upstream; model unknown to Zigbee2MQTT, claimed by the "
             "knowledge-base script / 上游未覆盖；Z2M 无此型号，知识库脚本声明"
@@ -255,6 +279,7 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
         quirk_module="sonoff_hydro_one",
         source_file="Hydro One ZHA script.py",
         source_package="Hydro_ONE_Lite_ZHA_Script.zip",
+        documentation="docs/devices/hydro-one.md",
         upstream_status=(
             "not covered upstream (open PRs #4927/#5114/#5258) / "
             "上游未覆盖（开放 PR #4927/#5114/#5258）"
@@ -266,6 +291,7 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
         quirk_module="sonoff_hydro_one",
         source_file="Hydro One ZHA script.py",
         source_package="Hydro_ONE_Lite_ZHA_Script.zip",
+        documentation="docs/devices/hydro-one.md",
         upstream_status=(
             "not covered upstream (open PRs #4927/#5114/#5258) / "
             "上游未覆盖（开放 PR #4927/#5114/#5258）"
@@ -277,6 +303,7 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
         quirk_module="sonoff_hydro_one",
         source_file="Hydro One ZHA script.py",
         source_package="Hydro_ONE_Lite_ZHA_Script.zip",
+        documentation="docs/devices/hydro-one-lite.md",
         upstream_status=(
             "not covered upstream (open PRs #5114/#5258) / "
             "上游未覆盖（开放 PR #5114/#5258）"
@@ -288,6 +315,7 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
         quirk_module="sonoff_hydro_one",
         source_file="Hydro One ZHA script.py",
         source_package="Hydro_ONE_Lite_ZHA_Script.zip",
+        documentation="docs/devices/hydro-one-lite.md",
         upstream_status=(
             "not covered upstream (open PRs #5114/#5258) / "
             "上游未覆盖（开放 PR #5114/#5258）"
@@ -299,6 +327,7 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
         quirk_module="sonoff_tp_wgzba",
         source_file="tp_wgzba.py",
         source_package="TP-WGZBA_ZHA_Script.zip",
+        documentation="docs/devices/tp-wgzba.md",
         upstream_status=(
             "not covered upstream (open PR #5201) / 上游未覆盖（开放 PR #5201）"
         ),
@@ -309,6 +338,7 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
         quirk_module="sonoff_s61szbtpb",
         source_file="S61SZBTPB.py",
         source_package="S61SZBTPB_ZHA_Script.zip",
+        documentation="docs/devices/s61szbtpb.md",
         upstream_status=(
             "not covered upstream (open PR #5298) / 上游未覆盖（开放 PR #5298）"
         ),
@@ -365,6 +395,7 @@ def bundled_devices_response(quirks_package: Any) -> dict[str, Any]:
                 "blueprints": list(device.blueprints),
                 "upstream_status": device.upstream_status,
                 "real_device_verification": device.real_device_verification,
+                "documentation": device.documentation,
                 "registered": _model_registered(quirks_package, device.model),
             }
         )
@@ -386,6 +417,7 @@ DEVICE_FIELDS: tuple[str, ...] = (
     "blueprints",
     "upstream_status",
     "real_device_verification",
+    "documentation",
     "registered",
 )
 
