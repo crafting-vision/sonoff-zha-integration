@@ -184,3 +184,62 @@ def test_blueprint_slot_selection_is_one_based():
     content = (_BUNDLED_BLUEPRINTS / "Remote-SNZB-02DR2.yaml").read_text()
 
     assert "slot | int - 1" in content
+
+
+# --------------------------------------------------------------------------- #
+# The vendored SNZB-02UL blueprints
+# --------------------------------------------------------------------------- #
+
+
+def test_all_vendored_blueprints_parse():
+    for path in sorted(_BUNDLED_BLUEPRINTS.glob("*.yaml")):
+        document = yaml.load(path.read_text(), Loader=_PermissiveLoader)  # noqa: S506
+
+        blueprint = document["blueprint"]
+        assert blueprint["domain"] == "automation", path
+        assert "name" in blueprint, path
+        assert "input" in blueprint, path
+
+
+def test_02ul_remote_sources_blueprint_writes_the_quirk_attributes():
+    # The ZHA branch must address the attributes the SNZB-02UL quirk exposes
+    # on cluster 0xFC11: temperature (0xFFF1), humidity (0xFFF2) and
+    # pressure (0xFFF3) — the quirk routes all three through 0x601E.
+    content = (_BUNDLED_BLUEPRINTS / "remote_sources_snzb02ul.yaml").read_text()
+
+    assert "attribute: 0xFFF1" in content
+    assert "attribute: 0xFFF2" in content
+    assert "attribute: 0xFFF3" in content
+    assert content.count("cluster_id: 0xFC11") == 3
+
+
+def test_02ul_remote_sources_blueprint_inputs():
+    document = yaml.load(
+        (_BUNDLED_BLUEPRINTS / "remote_sources_snzb02ul.yaml").read_text(),
+        Loader=_PermissiveLoader,  # noqa: S506
+    )
+
+    assert document["blueprint"]["name"] == "Sync Remote Sources to SNZB-02UL"
+    for key in (
+        "target_device",
+        "source_temperature",
+        "source_humidity",
+        "source_pressure",
+    ):
+        assert key in document["blueprint"]["input"]
+
+
+def test_02ul_weather_blueprint_answers_the_quirk_event():
+    # The weather blueprint answers the ``get_current_weather`` zha_event
+    # the SNZB-02UL quirk emits for the device's command 0x14, replying with
+    # cluster command 0x14 and the mapped weather value.
+    content = (_BUNDLED_BLUEPRINTS / "weather_response_snzb02ul.yaml").read_text()
+    document = yaml.load(content, Loader=_PermissiveLoader)  # noqa: S506
+
+    assert 'command: "get_current_weather"' in content
+    assert "command: 0x14" in content
+    assert "cluster_id: 0xFC11" in content
+    # The six weather states map onto the quirk's Weather enum (0..5).
+    weather_values = document["blueprint"]
+    assert "weather_entity" in weather_values["input"]
+    assert "clear-night" in content and "snowy" in content and "windy" in content

@@ -7,6 +7,7 @@ from unittest import mock
 import pytest
 import sonoff_snzb02b  # noqa: F401
 import sonoff_snzb02m  # noqa: F401
+import sonoff_snzb02ul  # noqa: F401
 
 # Importing registers the quirk (and, for the 02DR2 first, the built-in
 # snzb02d) into ZHA's global registry. Each module is imported the same way
@@ -51,6 +52,8 @@ MODEL_SIGNATURES = {
     "SNZB-02M": _signature(
         [0x0000, 0x0001, 0x0003, 0x0402, 0x0403, 0x0405, 0xFC11]
     ),
+    # E-ink temperature/humidity sensor with remote sources and weather.
+    "SNZB-02UL": _signature([0x0000, 0x0001, 0x0003, 0x0402, 0x0405, 0xFC11]),
 }
 
 SNZB02DR2_SIGNATURE = MODEL_SIGNATURES["SNZB-02DR2"]

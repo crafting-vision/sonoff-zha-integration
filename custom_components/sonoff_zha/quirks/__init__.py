@@ -22,6 +22,9 @@ for the knowledge-base provenance and the upstream coverage notes):
 - `sonoff_snzb02m`: SNZB-02M (AirGuard TH Pressure) temperature/humidity/
   pressure sensor with compensation offsets and a calculated dew
   point/saturation-vapor-pressure cluster.
+- `sonoff_snzb02ul`: SNZB-02UL E-ink temperature/humidity sensor with remote
+  sensor slots (temperature/humidity/pressure) and a bidirectional weather
+  request command feeding the bundled blueprints.
 
 Every model above except the SNZB-02DR2 has NO upstream zhaquirks entry; the
 cold-start consequence differs accordingly (see ``quirk_check_logic.py``).
@@ -49,6 +52,7 @@ BUNDLED_QUIRK_MODULES = (
     "sonoff_snzb02dr2",
     "sonoff_snzb02b",
     "sonoff_snzb02m",
+    "sonoff_snzb02ul",
 )
 
 for _module_name in BUNDLED_QUIRK_MODULES:
