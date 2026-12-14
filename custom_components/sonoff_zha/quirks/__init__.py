@@ -57,6 +57,10 @@ for the knowledge-base provenance and the upstream coverage notes):
   the ONE and a duration-only treatment for the ONE Lite, in two
   registry entries. A MULTI-MODEL module (REGISTRY_ENTRIES/
   quirk_is_effective(model)).
+- `sonoff_tp_wgzba`: TP-WGZBA (Thermostat Core) thermostat: system-mode
+  remapping, the temporary-mode UI, the weekly schedule editor, radar
+  presence configuration, display/relay/overheat/NTC diagnostics and
+  the remote temperature source.
 
 Every model above except the SNZB-02DR2 has NO upstream zhaquirks entry; the
 cold-start consequence differs accordingly (see ``quirk_check_logic.py``).
@@ -94,6 +98,7 @@ BUNDLED_QUIRK_MODULES = (
     "sonoff_basic_zb1gsp",
     "sonoff_hydro_duo",
     "sonoff_hydro_one",
+    "sonoff_tp_wgzba",
 )
 
 for _module_name in BUNDLED_QUIRK_MODULES:

@@ -22,6 +22,7 @@ import sonoff_snzb03pr2  # noqa: F401
 import sonoff_snzb04pr2  # noqa: F401
 import sonoff_snzb06p24  # noqa: F401
 import sonoff_snzb09p  # noqa: F401
+import sonoff_tp_wgzba  # noqa: F401
 import zigpy.application
 import zigpy.device
 import zigpy.endpoint
@@ -141,6 +142,11 @@ MODEL_SIGNATURES = {
     "SWV-ZFE": "alias:SWV-ZFU",
     "SWV-ZNU": "alias:SWV-ZFU",
     "SWV-ZNE": "alias:SWV-ZFU",
+    # Thermostat Core: Basic + Thermostat + private (both replaced by the
+    # bundled quirk) + standard measurement/diagnostics clusters.
+    "TP-WGZBA": _signature(
+        [0x0000, 0x0003, 0x0201, 0x0402, 0x0405, 0x0702, 0xFC11]
+    ),
 }
 
 SNZB02DR2_SIGNATURE = MODEL_SIGNATURES["SNZB-02DR2"]
