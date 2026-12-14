@@ -26,6 +26,9 @@ for the knowledge-base provenance and the upstream coverage notes):
   sensor slots (temperature/humidity/pressure) and a bidirectional weather
   request command feeding the bundled blueprints.
 
+- `sonoff_snzb03pr2`: SNZB-03PR2 motion sensor with detection interval
+  and illuminance offset.
+
 Every model above except the SNZB-02DR2 has NO upstream zhaquirks entry; the
 cold-start consequence differs accordingly (see ``quirk_check_logic.py``).
 
@@ -53,6 +56,7 @@ BUNDLED_QUIRK_MODULES = (
     "sonoff_snzb02b",
     "sonoff_snzb02m",
     "sonoff_snzb02ul",
+    "sonoff_snzb03pr2",
 )
 
 for _module_name in BUNDLED_QUIRK_MODULES:
