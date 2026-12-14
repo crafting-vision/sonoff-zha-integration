@@ -29,11 +29,12 @@ since PR zigpy/zha-device-handlers#4526 (2026-02-25), so a cold-start
 SNZB-02DR2 lands there, without the remote sensor entities.
 
 The fix is ``_async_ensure_quirk_applied``: after HA has started, inspect the
-ZHA gateway and, if an SNZB-02DR2 still sits on the upstream built-in entry
-while this package's quirk is registered and winning, reload the ZHA config
-entry ONCE per HA session — by then the quirk is registered in-process, so the
-reload re-resolves the devices with it applied. The decision is HA-free and
-unit-tested (``quirk_check_logic.py``).
+ZHA gateway and, if any bundled-model device still sits without this
+package's quirk — either bare (models without upstream support, the common
+case) or on the upstream entry a bundled quirk replaces (the SNZB-02DR2) —
+reload the ZHA config entry ONCE per HA session: by then the bundled quirks
+are registered in-process, so the reload re-resolves the devices with them
+applied. The decision is HA-free and unit-tested (``quirk_check_logic.py``).
 
 Blueprints
 ----------
@@ -68,11 +69,10 @@ from .const import (
     BLUEPRINTS_BUNDLED_DIR,
     BLUEPRINTS_SUBDIR,
     DOMAIN,
-    SNZB02DR2_MODEL_INFO,
 )
 from .quirk_check_logic import (
+    bundled_quirk_states,
     decide_zha_reload,
-    quirk_state,
     registry_entry_attr,
 )
 
@@ -163,26 +163,27 @@ def _async_schedule_quirk_check(hass: HomeAssistant) -> None:
 
 
 async def _async_ensure_quirk_applied(hass: HomeAssistant) -> None:
-    """Reload ZHA once if a device came up before the bundled quirk registered.
+    """Reload ZHA once if a device came up before the bundled quirks registered.
 
     On a cold HA start ZHA applies quirks before this integration's module is
-    imported (see the module docstring): an SNZB-02DR2 sits on the upstream
-    built-in quirk, without the remote sensor entities. By the time this runs
-    the bundled quirk IS in ZHA's registry, so one ZHA reload re-initializes
-    the devices with it applied.
+    imported (see the module docstring). A bundled-model device then comes up
+    either bare (models without upstream support) or on the upstream quirk
+    (the SNZB-02DR2), without this package's entities. By the time this runs
+    the bundled quirks ARE in ZHA's registry, so one ZHA reload re-initializes
+    the devices with them applied.
 
     Which devices count is decided by `decide_zha_reload`, fail-closed on ZHA
-    API drift: only a device whose zigpy device identifies as an SNZB-02DR2 and
-    whose stored registry entry is, by identity, the upstream built-in entry
-    the bundled quirk replaces. A device on any other quirk (e.g. one from
-    ``custom_quirks_path``, which ZHA re-registers in front at every gateway
-    start) would land on it again after a reload, so it does not count —
-    better no auto-heal than a spurious full Zigbee network restart on every
-    boot forever.
+    API drift: only a device whose zigpy device identifies as a bundled model
+    AND that either has no quirk at all or sits, by identity, on the upstream
+    entry the bundled quirk for its model replaces. A device on any other
+    quirk (e.g. one from ``custom_quirks_path``, which ZHA re-registers in
+    front at every gateway start) would land on it again after a reload, so
+    it does not count — better no auto-heal than a spurious full Zigbee
+    network restart on every boot forever.
 
-    Guarded to a single reload per HA session: if the quirk still doesn't
-    apply after the reload the cause is not ordering, and retrying would loop
-    a full Zigbee network restart forever.
+    Guarded to a single reload per HA session: if a quirk still doesn't
+    apply after the reload the cause is not ordering, and retrying would
+    loop a full Zigbee network restart forever.
     """
     data = hass.data.setdefault(DOMAIN, {})
     try:
@@ -193,14 +194,10 @@ async def _async_ensure_quirk_applied(hass: HomeAssistant) -> None:
         _LOGGER.debug("Cannot inspect the ZHA gateway (%s); skipping check", err)
         return
 
-    # quirks.sonoff_snzb02dr2 is None when that module failed to load.
-    builtin_entry, effective = quirk_state(getattr(quirks, "sonoff_snzb02dr2", None))
     decision = decide_zha_reload(
         getattr(gateway, "devices", {}).values(),
         already_reloaded=bool(data.get("zha_reload_done")),
-        model_info=SNZB02DR2_MODEL_INFO,
-        builtin_entry=builtin_entry,
-        effective=effective,
+        quirk_states=bundled_quirk_states(quirks),
         entry_attr=registry_entry_attr(),
     )
     if not decision.reload:
@@ -215,8 +212,8 @@ async def _async_ensure_quirk_applied(hass: HomeAssistant) -> None:
         return
     data["zha_reload_done"] = True
     _LOGGER.warning(
-        "%s (ZHA loaded before the bundled quirk was registered); reloading "
-        "ZHA once to apply it",
+        "%s (ZHA loaded before the bundled quirks were registered); reloading "
+        "ZHA once to apply them",
         decision.describe(),
     )
     await hass.config_entries.async_reload(zha_entries[0].entry_id)

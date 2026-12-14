@@ -4,12 +4,37 @@ SONOFF's official Home Assistant ZHA support package: **one install = full SONOF
 
 - Integration domain: `sonoff_zha` (unoccupied in the HA ecosystem: not a core integration, no custom component uses it)
 - Distribution: Home Assistant Marketplace (built into HA 2026.11+, HACS custom-repository flow compatible)
-- Status: **internal demo phase** — package skeleton + SNZB-02DR2 first; full device package follows
-- Quirks are also submitted upstream to [zigpy/zha-device-handlers]; this package auto-slims as upstream merges them (a bundled quirk whose device has been fully taken over upstream is removed from the package at the next release)
+- Status: **internal demo phase** — batch 1 (sensors, 7 devices) merged on top of the SNZB-02DR2 skeleton; the remaining batches (switches, valves/thermostat/plugs) follow
+- Quirks are also submitted upstream to [zigpy/zha-device-handlers]; this package auto-slims as upstream merges them (a bundled quirk whose device has been fully taken over upstream is removed from the package at the next release — see [Slimming as upstream merges](#slimming-as-upstream-merges))
 
 Maintained by the SONOFF CUBE team. Not published yet — all external releases pending approval.
 
 [zigpy/zha-device-handlers]: https://github.com/zigpy/zha-device-handlers
+
+## Included devices
+
+| Device | Model | Quirk module | Blueprint(s) | Upstream status (zha-device-handlers @2026-12-08) | Real-device verification |
+| --- | --- | --- | --- | --- | --- |
+| AirGuard TH | SNZB-02DR2 | `sonoff_snzb02dr2` | `Remote-SNZB-02DR2.yaml` | upstream maps the model (comfort settings only); ours wins and adds remote slots | **未验证 / not verified** |
+| AirGuard TH Lite | SNZB-02B | `sonoff_snzb02b` | — | not covered (open PRs #5783/#5968/#5340) | **未验证 / not verified** |
+| AirGuard TH Pressure | SNZB-02M | `sonoff_snzb02m` | — | not covered (open PR #5955) | **未验证 / not verified** |
+| E-ink temp/humidity sensor | SNZB-02UL | `sonoff_snzb02ul` | `remote_sources_snzb02ul.yaml`, `weather_response_snzb02ul.yaml` | not covered (open PR #5340) | **未验证 / not verified** |
+| Motion sensor | SNZB-03PR2 | `sonoff_snzb03pr2` | — | not covered (open PR #4714) | **未验证 / not verified** |
+| SenseGuard DW Gen2 | SNZB-04PR2 | `sonoff_snzb04pr2` | — | not covered (open PRs #5690/#5131) | **未验证 / not verified** |
+| mmWave presence sensor | SNZB-06P24 | `sonoff_snzb06p24` | — | not covered (open PR #4907) | **未验证 / not verified** |
+| SenseGuard indoor siren | SNZB-09P | `sonoff_snzb09p` | — | not covered (open PR #5136) | **未验证 / not verified** |
+
+All quirks and blueprints are vendored from the official SONOFF knowledge-base packages (per-module provenance with the source file name and sha256 in each module's docstring), reviewed as untrusted data before inclusion; the protocol semantics are the knowledge-base versions.
+
+### What each quirk adds
+
+- **SNZB-02B**: temperature/humidity calibration offsets (0xFC11/0x2003, 0x2004) and a calculated-climate cluster (0xFC12: dew point, saturation vapor pressure, VPD) refreshed on every temperature/humidity report.
+- **SNZB-02M**: temperature/humidity/pressure compensation offsets (0xFC11/0x2003, 0x2004, 0x2007) and a calculated cluster (dew point, saturation vapor pressure).
+- **SNZB-02UL**: comfort settings, display unit and offsets (0xFC11), a remote-sensor source switch with remote temperature/humidity/pressure readings (virtual 0xFFF0–0xFFF3 routed through the physical 0x601E array), a calculated cluster (dew point, VPD) and the bidirectional weather command 0x14 — the device asks, the bundled blueprints answer from a weather entity.
+- **SNZB-03PR2**: detection interval (occupancy cluster 0x0406/0x0010, 5–60 s) and illuminance offset (0xFC11/0x2018).
+- **SNZB-04PR2**: tamper binary sensor (0xFC11/0x2000, plain uint8 reports), suppressing the default entities from the device's OnOff output cluster.
+- **SNZB-06P24**: occupancy timeout (0x0406/0x0010), illumination offset and radar sensitivity (0xFC11/0x2018, 0x2021), eight detection-zone switches mapped onto the 0xFC11/0x2016 bitmap (zone 1 couples the two closest bands), a spatial-learning button (command 0x04/0xFD, eWeLink code 0x1286) with countdown and UI state driven by the device's reports.
+- **SNZB-09P**: alarm sound/light switches, sound type and volume selects and alarm duration (0xFC11/0x2022–0x2026), a "Siren on" switch mapped to the alarm command 0x0F (start/stop sub-commands) and kept in sync by the device's state reports, external power and tamper binary sensors, and a battery mask (unknown while on external power) — the default IAS Zone/IAS WD entities are suppressed.
 
 ## What this demo package contains
 
@@ -32,9 +57,13 @@ The upstream quirk library ZHA ships (`zhaquirks`) already maps the SNZB-02DR2 t
 
 The remote slots are the display's "external Temp. & Humi." feature: a temperature/humidity reading from another sensor is written to a slot (via the physical `0x601E` array attribute, wrapped by the virtual `0xFFF1–0xFFF7` facades) and shown on the SNZB-02DR2's LCD next to the local readings.
 
-### Companion blueprint
+### Companion blueprints
 
-`custom_components/sonoff_zha/blueprints/Remote-SNZB-02DR2.yaml` — "Sync Remote Sensor to SNZB-02DR2" (also from the knowledge-base package): an automation that forwards any external temperature/humidity sensor to a chosen slot of the device. It supports both ZHA (writing the quirk's virtual attributes through `zha.set_zigbee_cluster_attribute`) and Zigbee2MQTT.
+All bundled blueprints come from the same knowledge-base packages as their quirks and install automatically (see below):
+
+- `Remote-SNZB-02DR2.yaml` — "Sync Remote Sensor to SNZB-02DR2": forwards any external temperature/humidity sensor to a chosen remote slot of the device. Supports both ZHA (writing the quirk's virtual attributes through `zha.set_zigbee_cluster_attribute`) and Zigbee2MQTT.
+- `remote_sources_snzb02ul.yaml` — "Sync Remote Sources to SNZB-02UL": forwards external temperature, humidity and pressure sources to the SNZB-02UL's remote readings.
+- `weather_response_snzb02ul.yaml` — "Weather Response → SNZB-02UL": answers the SNZB-02UL's `get_current_weather` request (the quirk turns the device's command 0x14 into a `zha_event`) from a selected weather entity, or drives the Z2M weather select.
 
 #### How blueprints are installed (and why your edits survive)
 
@@ -48,7 +77,7 @@ To take an updated bundled version after editing a blueprint: delete your copy i
 
 ### Cold-start safety net
 
-ZHA initializes before this integration (it declares `zha` as a dependency), so on a cold HA start an already-paired SNZB-02DR2 is initially resolved against the upstream built-in quirk without the remote-sensor entities. After HA finishes starting, the integration checks every SNZB-02DR2 and, if one is still on the upstream quirk, reloads the ZHA integration **once per HA session** so the device re-resolves with the full quirk. The check is deliberately fail-closed (identity-based, one reload max, no reload when it cannot help) and is unit-tested without HA (`custom_components/sonoff_zha/quirk_check_logic.py`).
+ZHA initializes before this integration (it declares `zha` as a dependency), so on a cold HA start an already-paired device comes up **without this package's quirk**. Two shapes exist: bundled models upstream does not cover (most of them) come up bare — every quirk entity missing — and the SNZB-02DR2 comes up on the upstream quirk, without the remote-sensor entities. After HA finishes starting, the integration walks the ZHA gateway's devices: any device whose (manufacturer, model) this package registers **and** that is not yet on this package's quirk (bare, or on the replaced upstream entry) triggers a ZHA reload — **once per HA session** — which re-resolves the devices with the bundled quirks applied. The check is deliberately fail-closed (identity-based, per-model effectiveness, one reload max, no reload when it cannot help — e.g. a `custom_quirks_path` quirk that would win again) and is unit-tested without HA (`custom_components/sonoff_zha/quirk_check_logic.py`).
 
 ## Installation (when published)
 
@@ -68,20 +97,29 @@ pytest -q            # quirk registration, cold-start logic, blueprint logic
 ruff check .          # lint
 ```
 
-The tests run against the real `zigpy` / `zha` / `zha-quirks` machinery (the same versions HA ships), registering the quirk into the real quirk registry and resolving a synthetic SNZB-02DR2 onto it — no Home Assistant and no radio required.
+The tests run against the real `zigpy` / `zha` / `zha-quirks` machinery (the same versions HA ships), registering every bundled quirk into the real quirk registry and resolving synthetic devices onto it — no Home Assistant and no radio required. The suite runs on two stacks: the pinned dev stack and HA 2026.11.3's own shipped `zha`/`zha-quirks` versions.
 
 CI (`.github/workflows/`): **hassfest** validates the custom component metadata; **HACS validation** validates the repository structure for the store. Both are the mechanical conditions for the official store catalogs.
 
-### Replacing a bundled quirk with the upstream one
+### Replacing a bundled quirk with the upstream one (slimming)
 
-When upstream fully takes over a device (e.g. the SNZB-02DR2 remote-sensor support lands in `zhaquirks`), remove the quirk module from `quirks/`, drop it from `quirks/__init__.py`, update `const.py`'s model table and this README. Upstream wins from that HA release on; users lose nothing.
+When upstream fully takes over a device, the bundled quirk is removed so the upstream one (which ships with HA) takes over:
+
+1. Remove the quirk module from `custom_components/sonoff_zha/quirks/`.
+2. Drop its name from `BUNDLED_QUIRK_MODULES` in `quirks/__init__.py` (and its import list entry, if the docstring enumerates it).
+3. Remove the model's row from the table above and its test file.
+4. If a bundled blueprint only served that device, remove it too.
+
+Nothing else changes: the cold-start check reads the bundled-module table dynamically, so a removed model simply stops being checked. Upstream wins from that HA release on; users lose nothing. (For the SNZB-02DR2 the split is finer — upstream already maps the model with the comfort settings — so the quirk is removed only when upstream carries the remote-sensor entities as well.)
 
 ## Repository layout
 
 ```
 custom_components/sonoff_zha/     the integration (HA/HACS install unit)
   quirks/sonoff_snzb02dr2.py      SNZB-02DR2 quirk (vendored, reviewed)
-  blueprints/Remote-SNZB-02DR2.yaml   automation blueprint (vendored)
+  quirks/sonoff_snzb02b.py        ... one module per included device
+  quirks/sonoff_snzb09p.py        (each with the source file + sha256 in its docstring)
+  blueprints/                     vendored automation blueprints
   quirk_check_logic.py            cold-start reload decision (pure, tested)
   blueprint_logic.py              blueprint copy decision (pure, tested)
 tests/                            pytest suites for all of the above

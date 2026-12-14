@@ -6,17 +6,17 @@ from unittest import mock
 
 import pytest
 import sonoff_snzb02b  # noqa: F401
+
+# Importing registers the quirk (and, for the 02DR2 first, the built-in
+# snzb02d) into ZHA's global registry. Each module is imported the same way
+# the integration's quirks package imports them.
+import sonoff_snzb02dr2  # noqa: F401
 import sonoff_snzb02m  # noqa: F401
 import sonoff_snzb02ul  # noqa: F401
 import sonoff_snzb03pr2  # noqa: F401
 import sonoff_snzb04pr2  # noqa: F401
 import sonoff_snzb06p24  # noqa: F401
 import sonoff_snzb09p  # noqa: F401
-
-# Importing registers the quirk (and, for the 02DR2 first, the built-in
-# snzb02d) into ZHA's global registry. Each module is imported the same way
-# the integration's quirks package imports them.
-import sonoff_snzb02dr2  # noqa: F401
 import zigpy.application
 import zigpy.device
 import zigpy.endpoint
