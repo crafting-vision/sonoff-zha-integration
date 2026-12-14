@@ -13,30 +13,38 @@ Maintained by the SONOFF CUBE team. Not published yet — all external releases 
 
 ## Included devices
 
-| Device | Model | Quirk module | Blueprint(s) | Upstream status (zha-device-handlers @2026-12-08) | Real-device verification |
-| --- | --- | --- | --- | --- | --- |
-| AirGuard TH | SNZB-02DR2 | `sonoff_snzb02dr2` | `Remote-SNZB-02DR2.yaml` | upstream maps the model (comfort settings only); ours wins and adds remote slots | **未验证 / not verified** |
-| AirGuard TH Lite | SNZB-02B | `sonoff_snzb02b` | — | not covered (open PRs #5783/#5968/#5340) | **未验证 / not verified** |
-| AirGuard TH Pressure | SNZB-02M | `sonoff_snzb02m` | — | not covered (open PR #5955) | **未验证 / not verified** |
-| E-ink temp/humidity sensor | SNZB-02UL | `sonoff_snzb02ul` | `remote_sources_snzb02ul.yaml`, `weather_response_snzb02ul.yaml` | not covered (open PR #5340) | **未验证 / not verified** |
-| Motion sensor | SNZB-03PR2 | `sonoff_snzb03pr2` | — | not covered (open PR #4714) | **未验证 / not verified** |
-| SenseGuard DW Gen2 | SNZB-04PR2 | `sonoff_snzb04pr2` | — | not covered (open PRs #5690/#5131) | **未验证 / not verified** |
-| mmWave presence sensor | SNZB-06P24 | `sonoff_snzb06p24` | — | not covered (open PR #4907) | **未验证 / not verified** |
-| SenseGuard indoor siren | SNZB-09P | `sonoff_snzb09p` | — | not covered (open PR #5136) | **未验证 / not verified** |
-| Smart relay (metered) | MINI-ZB1GSP | `sonoff_mini_zb1` | — | not covered (open PRs #5155/#5186) | **未验证 / not verified** |
-| Smart relay | MINI-ZB1GS | `sonoff_mini_zb1` | — | not covered (open PRs #5155/#5186) | **未验证 / not verified** |
-| Smart relay (dry contact) | MINI-ZB1GP | `sonoff_mini_zb1` | — | not covered (open PRs #5155/#5186) | **未验证 / not verified** |
-| Dimmer switch | MINI-ZBDIM | `sonoff_mini_zbdim` | — | not covered (open PRs #5759/#4492) | **未验证 / not verified** |
-| Smart socket | BASIC-ZB1GSP | `sonoff_basic_zb1gsp` | — | not covered (open PR #5033) | **未验证 / not verified** |
-| Water valve (dual channel) | SWV-ZF2U | `sonoff_hydro_duo` | — | not covered (open PRs #5110/#5378) | **未验证 / not verified** |
-| Water valve (dual channel) | SWV-ZF2E | `sonoff_hydro_duo` | — | not covered (open PRs #5110/#5378) | **未验证 / not verified** |
-| Water valve (dual channel — Z2M modelID + KB claims) | SWV-ZF2 / SWV-ZN2E / SWV-ZN2U | `sonoff_hydro_duo` | — | not covered | **未验证 / not verified** |
-| Water valve (Hydro ONE, flow meter) | SWV-ZFU | `sonoff_hydro_one` | — | not covered (open PRs #4927/#5114/#5258) | **未验证 / not verified** |
-| Water valve (Hydro ONE, flow meter) | SWV-ZFE | `sonoff_hydro_one` | — | not covered (open PRs #4927/#5114/#5258) | **未验证 / not verified** |
-| Water valve (Hydro ONE Lite) | SWV-ZNU | `sonoff_hydro_one` | — | not covered (open PRs #5114/#5258) | **未验证 / not verified** |
-| Water valve (Hydro ONE Lite) | SWV-ZNE | `sonoff_hydro_one` | — | not covered (open PRs #5114/#5258) | **未验证 / not verified** |
-| Thermostat Core | TP-WGZBA | `sonoff_tp_wgzba` | — | not covered (open PR #5201) | **未验证 / not verified** |
-| Smart socket | S61SZBTPB | `sonoff_s61szbtpb` | — | not covered (open PR #5298) | **未验证 / not verified** |
+| Device | Model | Quirk module | Blueprint(s) | Upstream status (zha-device-handlers @2026-12-08) | Real-device verification | Usage doc |
+| --- | --- | --- | --- | --- | --- | --- |
+| AirGuard TH | SNZB-02DR2 | `sonoff_snzb02dr2` | `Remote-SNZB-02DR2.yaml` | upstream maps the model (comfort settings only); ours wins and adds remote slots | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/snzb-02dr2.md) |
+| AirGuard TH Lite | SNZB-02B | `sonoff_snzb02b` | — | not covered (open PRs #5783/#5968/#5340) | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/snzb-02b.md) |
+| AirGuard TH Pressure | SNZB-02M | `sonoff_snzb02m` | — | not covered (open PR #5955) | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/snzb-02m.md) |
+| E-ink temp/humidity sensor | SNZB-02UL | `sonoff_snzb02ul` | `remote_sources_snzb02ul.yaml`, `weather_response_snzb02ul.yaml` | not covered (open PR #5340) | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/snzb-02ul.md) |
+| Motion sensor | SNZB-03PR2 | `sonoff_snzb03pr2` | — | not covered (open PR #4714) | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/snzb-03pr2.md) |
+| SenseGuard DW Gen2 | SNZB-04PR2 | `sonoff_snzb04pr2` | — | not covered (open PRs #5690/#5131) | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/snzb-04pr2.md) |
+| mmWave presence sensor | SNZB-06P24 | `sonoff_snzb06p24` | — | not covered (open PR #4907) | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/snzb-06p24.md) |
+| SenseGuard indoor siren | SNZB-09P | `sonoff_snzb09p` | — | not covered (open PR #5136) | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/snzb-09p.md) |
+| Smart relay (metered) | MINI-ZB1GSP | `sonoff_mini_zb1` | — | not covered (open PRs #5155/#5186) | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/mini-zb1-family.md) |
+| Smart relay | MINI-ZB1GS | `sonoff_mini_zb1` | — | not covered (open PRs #5155/#5186) | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/mini-zb1-family.md) |
+| Smart relay (dry contact) | MINI-ZB1GP | `sonoff_mini_zb1` | — | not covered (open PRs #5155/#5186) | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/mini-zb1-family.md) |
+| Dimmer switch | MINI-ZBDIM | `sonoff_mini_zbdim` | — | not covered (open PRs #5759/#4492) | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/mini-zbdim.md) |
+| Smart socket | BASIC-ZB1GSP | `sonoff_basic_zb1gsp` | — | not covered (open PR #5033) | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/basic-zb1gsp.md) |
+| Water valve (dual channel) | SWV-ZF2U | `sonoff_hydro_duo` | — | not covered (open PRs #5110/#5378) | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/hydro-duo.md) |
+| Water valve (dual channel) | SWV-ZF2E | `sonoff_hydro_duo` | — | not covered (open PRs #5110/#5378) | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/hydro-duo.md) |
+| Water valve (dual channel — Z2M modelID + KB claims) | SWV-ZF2 / SWV-ZN2E / SWV-ZN2U | `sonoff_hydro_duo` | — | not covered | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/hydro-duo.md) |
+| Water valve (Hydro ONE, flow meter) | SWV-ZFU | `sonoff_hydro_one` | — | not covered (open PRs #4927/#5114/#5258) | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/hydro-one.md) |
+| Water valve (Hydro ONE, flow meter) | SWV-ZFE | `sonoff_hydro_one` | — | not covered (open PRs #4927/#5114/#5258) | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/hydro-one.md) |
+| Water valve (Hydro ONE Lite) | SWV-ZNU | `sonoff_hydro_one` | — | not covered (open PRs #5114/#5258) | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/hydro-one-lite.md) |
+| Water valve (Hydro ONE Lite) | SWV-ZNE | `sonoff_hydro_one` | — | not covered (open PRs #5114/#5258) | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/hydro-one-lite.md) |
+| Thermostat Core | TP-WGZBA | `sonoff_tp_wgzba` | — | not covered (open PR #5201) | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/tp-wgzba.md) |
+| Smart socket | S61SZBTPB | `sonoff_s61szbtpb` | — | not covered (open PR #5298) | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/s61szbtpb.md) |
+
+Each row links to a **usage guide** (`docs/devices/` in the integration): what
+installing the package adds on the device page, how to use it, prerequisites
+(firmware, switches to enable first) and how to fill the bundled blueprints —
+the "how to use after installing" parts of the official knowledge-base guides,
+with the manual installation steps removed. The companion
+`docs/acceptance/` directory holds the Chinese real-device acceptance
+checklists (what to expect on each device page, how to operate each item).
 
 All quirks and blueprints are vendored from the official SONOFF knowledge-base packages (per-module provenance with the source file name and sha256 in each module's docstring), reviewed as untrusted data before inclusion; the protocol semantics are the knowledge-base versions.
 
@@ -147,6 +155,8 @@ custom_components/sonoff_zha/     the integration (HA/HACS install unit)
   quirks/sonoff_snzb02b.py        ... one module per included device
   quirks/sonoff_snzb09p.py        (each with the source file + sha256 in its docstring)
   blueprints/                     vendored automation blueprints
+  docs/devices/                   per-device usage guides (linked from the table above)
+  docs/acceptance/                per-device real-device acceptance checklists (Chinese)
   quirk_check_logic.py            cold-start reload decision (pure, tested)
   blueprint_logic.py              blueprint copy decision (pure, tested)
 tests/                            pytest suites for all of the above
