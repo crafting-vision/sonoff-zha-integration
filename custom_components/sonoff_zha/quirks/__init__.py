@@ -30,6 +30,8 @@ for the knowledge-base provenance and the upstream coverage notes):
   and illuminance offset.
 - `sonoff_snzb04pr2`: SNZB-04PR2 (SenseGuard DW Gen2) contact sensor with
   a tamper binary sensor.
+- `sonoff_snzb06p24`: SNZB-06P24 mmWave presence sensor with detection
+  zones, radar sensitivity and a spatial learning workflow.
 
 Every model above except the SNZB-02DR2 has NO upstream zhaquirks entry; the
 cold-start consequence differs accordingly (see ``quirk_check_logic.py``).
@@ -60,6 +62,7 @@ BUNDLED_QUIRK_MODULES = (
     "sonoff_snzb02ul",
     "sonoff_snzb03pr2",
     "sonoff_snzb04pr2",
+    "sonoff_snzb06p24",
 )
 
 for _module_name in BUNDLED_QUIRK_MODULES:
