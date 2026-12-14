@@ -98,6 +98,10 @@ The integration copies its bundled blueprints to `<config>/blueprints/automation
 
 To take an updated bundled version after editing a blueprint: delete your copy in `<config>/blueprints/automation/sonoff_zha/`, then reload the SONOFF ZHA Support integration (or restart HA).
 
+### What's in the package? (the `list_bundled_devices` action)
+
+With the integration enabled, Developer Tools → Actions (`设置 → 工具 → 动作`) offers **SONOFF ZHA Support: List bundled devices / 列出本包支持的设备**. It is a response action: one click returns every model this package currently supports — model, display name, quirk module, knowledge-base source file and package, bundled blueprints, upstream coverage note (with the open PR numbers), live registration state and the real-device verification label (uniformly "未验证 / not verified" until hardware says otherwise). It is the one-click answer to "what does installing this package get me?" and doubles as the acceptance/demo view.
+
 ### Cold-start safety net
 
 ZHA initializes before this integration (it declares `zha` as a dependency), so on a cold HA start an already-paired device comes up **without this package's quirk**. Two shapes exist: bundled models upstream does not cover (most of them) come up bare — every quirk entity missing — and the SNZB-02DR2 comes up on the upstream quirk, without the remote-sensor entities. After HA finishes starting, the integration walks the ZHA gateway's devices: any device whose (manufacturer, model) this package registers **and** that is not yet on this package's quirk (bare, or on the replaced upstream entry) triggers a ZHA reload — **once per HA session** — which re-resolves the devices with the bundled quirks applied. The check is deliberately fail-closed (identity-based, per-model effectiveness, one reload max, no reload when it cannot help — e.g. a `custom_quirks_path` quirk that would win again) and is unit-tested without HA (`custom_components/sonoff_zha/quirk_check_logic.py`).

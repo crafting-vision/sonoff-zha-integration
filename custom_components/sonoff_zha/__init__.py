@@ -48,6 +48,17 @@ bundled version. The decision is pure and unit-tested
 
 The config flow exists only so the integration can be enabled from the UI
 with a single click.
+
+The ``list_bundled_devices`` service
+------------------------------------
+A response-returning service that answers "what does installing this
+package get me?": every model the package currently registers, with its
+display name, quirk module, knowledge-base source file, bundled
+blueprints, upstream coverage note, live registration state and the
+(real-hardware) verification label. The data lives in
+``device_catalog.py`` (pure, unit-tested); the service only registers the
+action and builds the response — see ``services.yaml`` and the
+``translations/`` files for the UI texts.
 """
 
 from __future__ import annotations
@@ -57,7 +68,14 @@ from pathlib import Path
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import (
+    HomeAssistant,
+    ServiceCall,
+    ServiceResponse,
+    SupportsResponse,
+    callback,
+)
+import voluptuous as vol
 
 # Imported first of all for its side effect: registers the bundled quirks into
 # ZHA's quirk registry. On a cold start this still happens AFTER ZHA set up
@@ -70,6 +88,7 @@ from .const import (
     BLUEPRINTS_SUBDIR,
     DOMAIN,
 )
+from .device_catalog import bundled_devices_response
 from .quirk_check_logic import (
     bundled_quirk_states,
     decide_zha_reload,
@@ -78,30 +97,54 @@ from .quirk_check_logic import (
 
 _LOGGER = logging.getLogger(__name__)
 
+SERVICE_LIST_BUNDLED_DEVICES = "list_bundled_devices"
+
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up the integration from a config entry.
 
     Quirk registration happened at import time; here the bundled blueprints
-    are installed and the quirk-applied check is scheduled (see the module
-    docstring for both).
+    are installed, the quirk-applied check is scheduled and the
+    ``list_bundled_devices`` action is registered (see the module docstring
+    for each).
     """
     hass.data.setdefault(DOMAIN, {})
     await hass.async_add_executor_job(_install_blueprints, hass)
     _async_schedule_quirk_check(hass)
+    _register_services(hass)
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry.
 
-    Nothing is undone: quirk registration persists for the lifetime of the HA
-    process (devices already resolved would keep their quirk anyway) and the
-    installed blueprints stay — they are user-visible configuration now. A
-    restart is required to fully remove the quirks.
+    Nothing quirk- or blueprint-related is undone: quirk registration
+    persists for the lifetime of the HA process (devices already resolved
+    would keep their quirk anyway) and the installed blueprints stay — they
+    are user-visible configuration now. A restart is required to fully
+    remove the quirks. The ``list_bundled_devices`` action goes away with
+    the entry.
     """
     hass.data.pop(DOMAIN, None)
+    hass.services.async_remove(DOMAIN, SERVICE_LIST_BUNDLED_DEVICES)
     return True
+
+
+@callback
+def _register_services(hass: HomeAssistant) -> None:
+    """Register the package's UI-facing actions."""
+
+    async def _list_bundled_devices(call: ServiceCall) -> ServiceResponse:
+        """Return every model the package currently registers."""
+        return bundled_devices_response(quirks)
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_LIST_BUNDLED_DEVICES,
+        _list_bundled_devices,
+        schema=vol.Schema({}),
+        supports_response=SupportsResponse.ONLY,
+    )
 
 
 def _install_blueprints(hass: HomeAssistant) -> None:

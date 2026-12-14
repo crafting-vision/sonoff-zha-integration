@@ -1,0 +1,32 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "SONOFF ZHA 支持",
+        "description": "SONOFF 官方 ZHA 设备支持包：内置尚未合入 Home Assistant 自带 quirk 库的 SONOFF Zigbee 设备适配（quirks）与配套自动化蓝图。启用后即完成注册与安装，无需其他配置。"
+      }
+    }
+  },
+  "services": {
+    "list_bundled_devices": {
+      "name": "列出本包支持的设备",
+      "description": "返回本集成当前支持的全部 SONOFF Zigbee 型号——装一个 = 全量支持。每行包含：型号、显示名、适配模块、知识库来源文件、内置蓝图、上游覆盖情况、实时注册状态与真机验证标注。",
+      "response": {
+        "fields": {
+          "count": {
+            "name": "数量",
+            "description": "本包支持的型号总数。"
+          },
+          "devices": {
+            "name": "设备列表",
+            "description": "每个受支持型号一行：型号、厂商、显示名、适配模块、知识库来源文件与来源包、内置蓝图、上游覆盖说明、真机验证标注，以及该型号的适配当前是否已注册并占优。"
+          },
+          "real_device_verification": {
+            "name": "真机验证",
+            "description": "统一的验证标注（\"未验证 / not verified\"）。"
+          }
+        }
+      }
+    }
+  }
+}
