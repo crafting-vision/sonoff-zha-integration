@@ -35,15 +35,46 @@ The knowledge base ships THREE scripts covering the Hydro family:
   registers is covered by the two newer files, so it is NOT vendored.
 
 Model-claim disambiguation (see the batch report for the full analysis):
-this file's knowledge-base registration also claims SWV-ZN2E, SWV-ZN2U,
-SWV-ZF2, SWV-ZNE and SWV-ZNU through ``also_applies_to``. Those claims
-conflict with the Hydro ONE-Lite script's deliberate duration-only
-SWV-ZNU/SWV-ZNE treatment (a single-channel product would receive a
-channel-2 schedule editor) and go beyond the device pages this package
-covers, so ONLY the Hydro DUO models (SWV-ZF2E primary, SWV-ZF2U via
-``also_applies_to``) are registered here. The dropped claims are
-recorded for the owner: if the firmware really shares the dual-channel
-protocol, extending REGISTRY_ENTRIES is a one-line change.
+this file's knowledge-base registration claims SWV-ZF2U, SWV-ZF2,
+SWV-ZN2E, SWV-ZN2U, SWV-ZNE and SWV-ZNU through ``also_applies_to``.
+All of those are kept EXCEPT SWV-ZNE and SWV-ZNU: per the Zigbee2MQTT
+definition (zigbee-herdsman-converters src/devices/sonoff.ts lines
+10448-10451, ``zigbeeModel: ["SWV-ZNE", "SWV-ZNU"]`` — single-channel
+smart water valves) those two are single-channel ONE-Lite products, and
+the Hydro ONE-Lite script gives them a deliberate duration-only
+treatment; registering them here would hand a single-channel product a
+channel-2 schedule editor. SWV-ZF2 stays: it is THE dual-channel
+modelID Zigbee2MQTT matches (same file, lines 10294-10295,
+``zigbeeModel: ["SWV-ZF2"]``), so a device reporting "SWV-ZF2" must
+land on this quirk. Registered models: SWV-ZF2E (primary), SWV-ZF2U,
+SWV-ZF2, SWV-ZN2E and SWV-ZN2U (the last two are knowledge-base claims
+Zigbee2MQTT does not know; kept per the knowledge-base original).
+
+Deviation from the knowledge-base original (Z2M-verified, pending
+real-device confirmation)
+---------------------------------------------------------------------
+The single-irrigation aggregate payload (0x501D, 12 bytes, unit at byte
+7) and the irrigation plan payload (command 0x06, unit at byte 19)
+encode the amount unit with the IRRIGATION amount-unit mapping —
+0 = US gallon, 1 = liter, 2 = imperial gallon (zigbee-herdsman-
+converters src/devices/sonoff.ts: SWVZNEUnifiedIrrigationAmountUnitByCode
+at lines 305-320, and the array[7] packing at lines 4745-4786) — which
+DIFFERS from the unified 0x5021 water-flow-unit attribute mapping
+(0 = liter, 1 = US gallon, 2 = imperial gallon, same file lines
+302-306). The knowledge-base original conflated the two: it copied the
+0x5021 code straight into the payload byte (its
+``SINGLE_IRRIGATION_ZB_AMOUNT_UNIT_LITER = 0x00`` and the global
+amount-unit cluster's value), so its "liter" default told the device
+"US gallon" — and a device-reported liter payload byte (1) fed back as
+"US gallon" into the amount-unit entities. This module translates at
+the two codecs (encode/decode of the 12-byte payload, encode of the
+28-byte plan payload); the state fields, the 0x5021 attribute and its
+``IrrigationAmountUnit`` enum keep the unified mapping untouched. This
+is the package's first deviation from the knowledge-base original made
+on external evidence; the sibling ``sonoff_hydro_one`` module needs no
+such fix (its payload unit byte is only ever a device-reported code or
+the 0x01 liter default — matching Zigbee2MQTT). Real-device
+verification pending.
 
 What this quirk adds
 --------------------
@@ -69,11 +100,14 @@ Structural adaptations to the vendored file (protocol untouched)
 - Imports moved from the deprecated ``zigpy.quirks``/``zigpy.quirks.v2``
   shims to their canonical ``zhaquirks.builder`` location; the vendored
   file imported EntityType twice (a leftover), merged into one import.
-- ``also_applies_to`` trimmed to SWV-ZF2U (see the disambiguation above).
+- ``also_applies_to`` trimmed to the knowledge-base claims minus
+  SWV-ZNE/SWV-ZNU (see the disambiguation above); the payload amount-unit
+  translation is the one protocol deviation (see the deviation section
+  above).
 - Registration captured as ``REGISTRY_ENTRIES`` (multi-model module:
-  one registry entry covers both models); ``BUILTIN_ENTRIES`` stays
-  empty (upstream has no entries for these models); ``quirk_is_effective``
-  and the MANUFACTURER constant exported.
+  one registry entry covers all five dual-channel models);
+  ``BUILTIN_ENTRIES`` stays empty (upstream has no entries for these
+  models); ``quirk_is_effective`` and the MANUFACTURER constant exported.
 - Everything else — including the disabled feature switches at the top,
   the commented-out draft builder blocks and the unused helper
   functions — is kept verbatim: commented code is inert in the
@@ -136,7 +170,30 @@ SINGLE_IRRIGATION_FAIL_SAFE_MAX = 719
 SINGLE_IRRIGATION_DEFAULT_TOTAL_DURATION_MIN = 10
 SINGLE_IRRIGATION_DEFAULT_AMOUNT = 30
 SINGLE_IRRIGATION_DEFAULT_FAIL_SAFE_DURATION_MIN = 10
-SINGLE_IRRIGATION_ZB_AMOUNT_UNIT_LITER = 0x00
+#: Default amount unit as a 0x5021 water-flow-unit code (0 = liter).
+SINGLE_IRRIGATION_WATER_FLOW_UNIT_LITER = 0x00
+# The 12-byte single irrigation aggregate (0x501D, payload byte 7) and the
+# irrigation plan payload (command 0x06, byte 19) encode the amount unit
+# with the IRRIGATION amount-unit mapping — 0 = US gallon, 1 = liter,
+# 2 = imperial gallon (zigbee-herdsman-converters src/devices/sonoff.ts,
+# SWVZNEUnifiedIrrigationAmountUnitByCode at lines 305-320 and the
+# array[7] packing at lines 4745-4786) — which differs from the unified
+# 0x5021 water-flow-unit attribute mapping (0 = liter, 1 = US gallon,
+# 2 = imperial gallon, same file at lines 302-306). The knowledge-base
+# original conflated the two: it copied the 0x5021 code into the payload
+# byte, so its "liter" default (0x00) told the device "US gallon" (and a
+# device-reported liter payload byte fed back as "US gallon" into the
+# amount-unit entities). The codecs below translate between the two
+# mappings; the state fields, the 0x5021 attribute and its enum keep the
+# unified mapping. Pending real-device confirmation — see the module
+# docstring's "Deviation from the knowledge-base original" section.
+#: Irrigation payload amount-unit code for each 0x5021 water-flow-unit
+#: code. The table is its own inverse (liter/US swap, imperial fixed).
+IRRIGATION_UNIT_BY_WATER_FLOW_UNIT = {0x00: 0x01, 0x01: 0x00, 0x02: 0x02}
+WATER_FLOW_UNIT_BY_IRRIGATION_UNIT = dict(
+    (payload_code, water_flow_code)
+    for water_flow_code, payload_code in IRRIGATION_UNIT_BY_WATER_FLOW_UNIT.items()
+)
 IRRIGATION_PLAN_PAYLOAD_LEN = 28
 IRRIGATION_PLAN_MAX_COUNT = 6
 IRRIGATION_PLAN_SET_COMMAND_ID = 0x06
@@ -266,7 +323,7 @@ class SingleIrrigationState:
     total_duration_min: int = SINGLE_IRRIGATION_DEFAULT_TOTAL_DURATION_MIN
     duration_min: int = SINGLE_IRRIGATION_DURATION_MIN_MIN
     # interval_duration_min: int = 0
-    amount_unit: int = SINGLE_IRRIGATION_ZB_AMOUNT_UNIT_LITER
+    amount_unit: int = SINGLE_IRRIGATION_WATER_FLOW_UNIT_LITER
     amount: int = SINGLE_IRRIGATION_DEFAULT_AMOUNT
     fail_safe_duration_min: int = SINGLE_IRRIGATION_DEFAULT_FAIL_SAFE_DURATION_MIN
 
@@ -301,7 +358,7 @@ class IrrigationPlan:
     total_duration_min: int = SINGLE_IRRIGATION_DEFAULT_TOTAL_DURATION_MIN  # Total duration
     duration_min: int = 0
     interval_duration_min: int = 0                                          # Interval duration
-    amount_unit: int = SINGLE_IRRIGATION_ZB_AMOUNT_UNIT_LITER               # Amount unit
+    amount_unit: int = SINGLE_IRRIGATION_WATER_FLOW_UNIT_LITER              # Amount unit (0x5021 code)
     amount: int = SINGLE_IRRIGATION_DEFAULT_AMOUNT                          # Amount
     fail_safe_duration_min: int = SINGLE_IRRIGATION_DEFAULT_FAIL_SAFE_DURATION_MIN
     create_datetime: int = 0
@@ -383,7 +440,9 @@ def encode_irrigation_plan_payload(plan: IrrigationPlan) -> bytes:
         *_put_u16_be(plan.total_duration_min),
         *_put_u16_be(plan.duration_min),
         *_put_u16_be(plan.interval_duration_min),
-        int(plan.amount_unit),
+        IRRIGATION_UNIT_BY_WATER_FLOW_UNIT.get(
+            int(plan.amount_unit), int(plan.amount_unit)
+        ),
         *_put_u16_be(plan.amount),
         *_put_u16_be(plan.fail_safe_duration_min),
         *_put_u32_be(plan.create_datetime),
@@ -469,7 +528,10 @@ def decode_single_irrigation_payload(
         total_duration_min=_u16_be(data[1:3]),
         # duration_min=_u16_be(data[3:5]),
         # interval_duration_min=_u16_be(data[5:7]),
-        amount_unit=data[7],
+        # The payload byte 7 carries the IRRIGATION amount-unit code;
+        # translate it to the 0x5021 water-flow-unit code the state and
+        # the amount-unit entities work with (unknown codes pass through).
+        amount_unit=WATER_FLOW_UNIT_BY_IRRIGATION_UNIT.get(data[7], data[7]),
         amount=_u16_be(data[8:10]),
         fail_safe_duration_min=_u16_be(data[10:12]),
     )
@@ -497,7 +559,13 @@ def encode_single_irrigation_payload(state: SingleIrrigationState) -> bytes:
         *_put_u16_be(total_duration_min),
         *_put_u16_be(0),
         *_put_u16_be(0),
-        int(state.amount_unit),
+        # Payload byte 7 carries the IRRIGATION amount-unit code (the
+        # knowledge-base original wrote the 0x5021 code here, i.e. 0x00
+        # for liter — which the device reads as US gallon); translate
+        # from the state's 0x5021 code, unknown codes pass through.
+        IRRIGATION_UNIT_BY_WATER_FLOW_UNIT.get(
+            int(state.amount_unit), int(state.amount_unit)
+        ),
         *_put_u16_be(amount),
         *_put_u16_be(fail_safe_duration_min),
     ]
@@ -2748,6 +2816,9 @@ def add_common_entities(builder: QuirkBuilder) -> QuirkBuilder:
 _builder_zf2e = add_common_entities(
     QuirkBuilder(MANUFACTURER, "SWV-ZF2E")
     .also_applies_to(MANUFACTURER, "SWV-ZF2U")
+    .also_applies_to(MANUFACTURER, "SWV-ZF2")
+    .also_applies_to(MANUFACTURER, "SWV-ZN2E")
+    .also_applies_to(MANUFACTURER, "SWV-ZN2U")
 )
 
 
@@ -2767,12 +2838,15 @@ def quirk_is_effective(model: str) -> bool:
         return False
 
 
-#: Registry entry of this quirk per model (the entry covers both models),
-#: or None if it failed to register.
+#: Registry entry of this quirk per model (the entry covers all five
+#: dual-channel models), or None if it failed to register.
 REGISTRY_ENTRIES: dict[str, Any] = {
     "SWV-ZF2E": _builder_zf2e.add_to_registry(),
 }
 REGISTRY_ENTRIES["SWV-ZF2U"] = REGISTRY_ENTRIES["SWV-ZF2E"]
+REGISTRY_ENTRIES["SWV-ZF2"] = REGISTRY_ENTRIES["SWV-ZF2E"]
+REGISTRY_ENTRIES["SWV-ZN2E"] = REGISTRY_ENTRIES["SWV-ZF2E"]
+REGISTRY_ENTRIES["SWV-ZN2U"] = REGISTRY_ENTRIES["SWV-ZF2E"]
 #: Upstream has no entries for these models: nothing to replace, empty map.
 BUILTIN_ENTRIES: dict[str, Any] = {}
 #: Whether every model's quirk is registered and wins resolution.

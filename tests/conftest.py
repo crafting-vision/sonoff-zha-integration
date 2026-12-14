@@ -139,6 +139,11 @@ MODEL_SIGNATURES = {
         },
     },
     "SWV-ZF2E": "alias:SWV-ZF2U",
+    # The other dual-channel modelIDs (the Z2M primary and the two
+    # knowledge-base claims) share the DUO's two-endpoint signature.
+    "SWV-ZF2": "alias:SWV-ZF2U",
+    "SWV-ZN2E": "alias:SWV-ZF2U",
+    "SWV-ZN2U": "alias:SWV-ZF2U",
     "SWV-ZFU": _router_signature([0x0000, 0x0003, 0x0006, 0xFC11]),
     "SWV-ZFE": "alias:SWV-ZFU",
     "SWV-ZNU": "alias:SWV-ZFU",

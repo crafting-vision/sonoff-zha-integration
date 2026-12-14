@@ -48,9 +48,11 @@ for the knowledge-base provenance and the upstream coverage notes):
   reporting, the overload-protection thresholds (force-enabled before
   writes), a clear-energy button, a threshold-protection binary sensor
   and the energy sensors.
-- `sonoff_hydro_duo`: SWV-ZF2U / SWV-ZF2E (Hydro DUO) dual-channel water
-  valves: manual + scheduled irrigation editors per channel, rain delay,
-  the valve-state sensors and the usage sensors. A MULTI-MODEL module
+- `sonoff_hydro_duo`: the dual-channel water valves SWV-ZF2E / SWV-ZF2U /
+  SWV-ZF2 (the Zigbee2MQTT dual-channel modelID) / SWV-ZN2E / SWV-ZN2U
+  (the last two are knowledge-base claims): manual + scheduled irrigation
+  editors per channel, rain delay, the valve-state sensors and the usage
+  sensors. A MULTI-MODEL module
   (REGISTRY_ENTRIES/quirk_is_effective(model)).
 - `sonoff_hydro_one`: SWV-ZFU / SWV-ZFE (Hydro ONE) and SWV-ZNU /
   SWV-ZNE (Hydro ONE Lite) water valves: the flow-meter treatment for

@@ -72,6 +72,29 @@ Structural adaptations to the vendored file (protocol untouched)
   in the original, and the unused helpers are working encoders that
   external scripts may rely on.
 
+Deviation from the knowledge-base original (Z2M-verified, pending
+real-device confirmation)
+---------------------------------------------------------------------
+The 12-byte single irrigation aggregate (0x501D) is correct as vendored:
+its unit byte (7) only ever carries a device-reported code or the 0x01
+liter default, matching the IRRIGATION amount-unit mapping —
+0 = US gallon, 1 = liter, 2 = imperial gallon — that Zigbee2MQTT packs
+for 0x501D and command 0x06 (zigbee-herdsman-converters
+src/devices/sonoff.ts: SWVZNEUnifiedIrrigationAmountUnitByCode at
+lines 305-320, the array[7] packing at lines 4745-4786 and the
+irrigationPlanSettings packing at lines 6211-6216). The irrigation PLAN
+payload was NOT: ``_plan_from_current_config`` fed the 0x5021
+water-flow-unit code (0 = liter, 1 = US gallon, 2 = imperial gallon,
+same file lines 302-306) straight into the plan payload's unit byte
+(19), telling a liter device "US gallon". ``encode_irrigation_plan_
+payload`` now translates between the two mappings (the state's
+``amount_unit`` carries the 0x5021 code, as its only producer sets);
+the 0x5021 attribute, its enum and the single-irrigation codec are
+untouched. This is the package's first deviation from the
+knowledge-base original made on external evidence (same deviation as
+the sibling ``sonoff_hydro_duo`` module, whose 12-byte codec needed the
+same fix); real-device verification pending.
+
 The module is deliberately self-contained (no imports from outside
 ``quirks.*``) so it keeps working even if ZHA loads it through
 ``zha.custom_quirks_path`` instead of through this integration.
@@ -120,6 +143,22 @@ SINGLE_IRRIGATION_DEFAULT_TOTAL_DURATION_MIN = 10
 SINGLE_IRRIGATION_DEFAULT_AMOUNT = 30
 SINGLE_IRRIGATION_DEFAULT_FAIL_SAFE_DURATION_MIN = 10
 SINGLE_IRRIGATION_ZB_AMOUNT_UNIT_LITER = 0x01
+# The 12-byte single irrigation aggregate (0x501D, unit at byte 7) and the
+# irrigation plan payload (command 0x06, unit at byte 19) encode the
+# amount unit with the IRRIGATION amount-unit mapping — 0 = US gallon,
+# 1 = liter, 2 = imperial gallon (zigbee-herdsman-converters
+# src/devices/sonoff.ts: SWVZNEUnifiedIrrigationAmountUnitByCode at
+# lines 305-320, the array[7] packing at lines 4745-4786 and the
+# irrigationPlanSettings packing at lines 6211-6216) — which differs from
+# the unified 0x5021 water-flow-unit attribute mapping (0 = liter,
+# 1 = US gallon, 2 = imperial gallon, same file lines 302-306). The
+# knowledge-base original fed the 0x5021 code from
+# ``_current_water_flow_unit`` straight into the plan payload's unit
+# byte; the plan codec below translates. Pending real-device
+# confirmation — see the module docstring's deviation section.
+#: Irrigation payload amount-unit code for each 0x5021 water-flow-unit
+#: code. The table is its own inverse (liter/US swap, imperial fixed).
+IRRIGATION_UNIT_BY_WATER_FLOW_UNIT = {0x00: 0x01, 0x01: 0x00, 0x02: 0x02}
 MANUAL_IRRIGATION_DURATION_MIN = 1
 MANUAL_IRRIGATION_DURATION_MAX = 719
 MANUAL_IRRIGATION_AMOUNT_MIN = 1
@@ -356,7 +395,14 @@ def encode_irrigation_plan_payload(plan: IrrigationPlan) -> bytes:
         *_put_u16_be(plan.total_duration_min),
         *_put_u16_be(plan.duration_min),
         *_put_u16_be(plan.interval_duration_min),
-        int(plan.amount_unit),
+        # The plan payload's unit byte (19) carries the IRRIGATION
+        # amount-unit code; ``IrrigationPlan.amount_unit`` holds the 0x5021
+        # water-flow-unit code its only producer (``_plan_from_current_
+        # config`` via ``_current_water_flow_unit``) sets — translate
+        # (the knowledge-base original wrote the 0x5021 code here).
+        IRRIGATION_UNIT_BY_WATER_FLOW_UNIT.get(
+            int(plan.amount_unit), int(plan.amount_unit)
+        ),
         *_put_u16_be(plan.amount),
         *_put_u16_be(plan.fail_safe_duration_min),
         *_put_u32_be(plan.create_datetime),
@@ -1364,7 +1410,11 @@ class SonoffDurationOnlyIrrigationPlanConfigCluster(SonoffIrrigationPlanConfigCl
     def _current_water_flow_unit(self) -> int:
         """Use a fixed placeholder unit because duration-only devices have no unit UI."""
 
-        return SINGLE_IRRIGATION_ZB_AMOUNT_UNIT_LITER
+        # The placeholder is the 0x5021 code for liter (the knowledge-base
+        # original returned the PAYLOAD code 0x01 here, which the plan codec
+        # now reads as a 0x5021 code — i.e. US gallon; returning the 0x5021
+        # liter code encodes the same payload byte 0x01 the original sent).
+        return int(IrrigationAmountUnit.Liter)
 
     def _plan_from_current_config(self) -> IrrigationPlan:
         """Build a duration-only firmware plan."""

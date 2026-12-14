@@ -44,14 +44,15 @@ from sonoff_hydro_duo import (
     SonoffUserDelayConfigCluster,
     SonoffWaterValveCluster,
     ValveState,
+    decode_single_irrigation_payload,
     encode_irrigation_plan_payload,
     encode_single_irrigation_payload,
     quarterly_adjustment_array_from_payload,
 )
 from zigpy.zcl import foundation
 
-MODELS = ("SWV-ZF2E", "SWV-ZF2U")
-UNREGISTERED_KB_CLAIMS = ("SWV-ZN2E", "SWV-ZN2U", "SWV-ZF2", "SWV-ZNE", "SWV-ZNU")
+MODELS = ("SWV-ZF2E", "SWV-ZF2U", "SWV-ZF2", "SWV-ZN2E", "SWV-ZN2U")
+EXCLUDED_SINGLE_CHANNEL_MODELS = ("SWV-ZNE", "SWV-ZNU")
 
 
 def _resolved(app, model="SWV-ZF2E"):
@@ -59,7 +60,7 @@ def _resolved(app, model="SWV-ZF2E"):
 
 
 # --------------------------------------------------------------------------- #
-# Registration: one entry, two models, trimmed claims
+# Registration: one entry, five dual-channel models, two excluded
 # --------------------------------------------------------------------------- #
 
 
@@ -77,37 +78,41 @@ def test_every_model_is_registered_and_wins(app, model):
     assert sonoff_hydro_duo.quirk_is_effective(model) is True
 
 
-def test_both_models_share_one_entry():
+def test_all_dual_channel_models_share_one_entry():
+    entry = sonoff_hydro_duo.REGISTRY_ENTRIES["SWV-ZF2E"]
+    for model in MODELS[1:]:
+        assert sonoff_hydro_duo.REGISTRY_ENTRIES[model] is entry
+
+
+def test_zf2_the_z2m_dual_channel_model_id_lands_on_this_quirk(app):
+    # Zigbee2MQTT matches the dual-channel valves on modelID "SWV-ZF2"
+    # (zigbee-herdsman-converters sonoff.ts lines 10294-10295): a device
+    # reporting that model must resolve to THIS quirk's entry.
+    from zha.quirks import QUIRK_REGISTRY_ENTRY_ATTR
+
+    resolved = _resolved(app, model="SWV-ZF2")
     assert (
-        sonoff_hydro_duo.REGISTRY_ENTRIES["SWV-ZF2E"]
-        is sonoff_hydro_duo.REGISTRY_ENTRIES["SWV-ZF2U"]
+        getattr(resolved, QUIRK_REGISTRY_ENTRY_ATTR)
+        is sonoff_hydro_duo.REGISTRY_ENTRIES["SWV-ZF2E"]
     )
 
 
-def test_kb_extra_model_claims_are_not_registered_by_this_module(app):
-    # The knowledge-base DUO file also claims SWV-ZN2E/ZN2U/ZF2/ZNE/ZNU.
-    # This module must not register any of them: ZNE/ZNU belong to the
-    # Hydro ONE module (imported by conftest), the rest resolve bare.
+def test_single_channel_models_never_resolve_to_this_quirk(app):
+    # ZNE/ZNU are single-channel ONE-Lite products per Zigbee2MQTT
+    # (sonoff.ts lines 10448-10451) and are covered by the Hydro ONE
+    # module's duration-only entry — they must never land on the DUO's.
     import sonoff_hydro_one
     from zhaquirks import ZHA_DEVICE_REGISTRY
 
-    for model in UNREGISTERED_KB_CLAIMS:
-        if model in sonoff_hydro_one.REGISTRY_ENTRIES:
-            # Claimed by the ONE module's own entry, never by the DUO's.
-            assert (
-                ZHA_DEVICE_REGISTRY.match_entry(
-                    SimpleNamespace(manufacturer="SONOFF", model=model)
-                )
-                is not sonoff_hydro_duo.REGISTRY_ENTRIES["SWV-ZF2E"]
-            )
-        else:
-            probe = SimpleNamespace(manufacturer="SONOFF", model=model)
-            assert (
-                ZHA_DEVICE_REGISTRY.match_entry(probe) is None
-            ), model
+    for model in EXCLUDED_SINGLE_CHANNEL_MODELS:
+        matched = ZHA_DEVICE_REGISTRY.match_entry(
+            SimpleNamespace(manufacturer="SONOFF", model=model)
+        )
+        assert matched is sonoff_hydro_one.REGISTRY_ENTRIES[model]
+        assert matched is not sonoff_hydro_duo.REGISTRY_ENTRIES["SWV-ZF2E"]
 
 
-def test_state_reader_sees_both_models():
+def test_state_reader_sees_all_dual_channel_models():
     import importlib.util
     import pathlib
     import sys
@@ -208,30 +213,90 @@ def test_entity_platforms_match_the_knowledge_base_package(app):
 
 
 def test_single_irrigation_payload_is_big_endian_12_bytes():
+    # The state's amount_unit is the 0x5021 water-flow-unit code (the
+    # knowledge-base original wrote that code straight into the payload
+    # byte — 0x00 for liter, which the device reads as US gallon). The
+    # codec translates to the payload's irrigation amount-unit mapping,
+    # so a liter state (0x00) encodes byte 7 = 0x01. The knowledge-base
+    # original encoded 0x00 here — this is the package's first
+    # Z2M-verified deviation from the vendored script (see the module
+    # docstring); real-device confirmation pending.
     state = SingleIrrigationState(
         irrigation_mode=SingleIrrigationMode.Duration,
         total_duration_min=10,
-        amount_unit=0,
+        amount_unit=0x00,
         amount=0,
         fail_safe_duration_min=0,
     )
 
-    # mode + BE duration + BE 0 + BE 0 + unit + BE amount + BE failsafe
+    # mode + BE duration + BE 0 + BE 0 + unit(=liter 0x01) + BE amount + BE failsafe
     assert encode_single_irrigation_payload(state) == bytes(
-        [0x00, 0x00, 0x0A, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+        [0x00, 0x00, 0x0A, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00]
     )
 
     volume = SingleIrrigationState(
         irrigation_mode=SingleIrrigationMode.Volume,
         total_duration_min=0,
-        amount_unit=0x01,
+        amount_unit=0x01,  # 0x5021 US gallon
         amount=30,
         fail_safe_duration_min=10,
     )
-    # Volume mode zeroes the duration; the amount and failsafe survive.
+    # Volume mode zeroes the duration; a US-gallon state (0x01) encodes
+    # byte 7 = 0x00 (the payload's US-gallon code).
     assert encode_single_irrigation_payload(volume) == bytes(
-        [0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x1E, 0x00, 0x0A]
+        [0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x1E, 0x00, 0x0A]
     )
+
+
+@pytest.mark.parametrize(
+    ("water_flow_unit", "payload_unit"),
+    [
+        (0x00, 0x01),  # liter
+        (0x01, 0x00),  # US gallon
+        (0x02, 0x02),  # imperial gallon (unified firmware >= 1.0.9)
+    ],
+)
+def test_payload_unit_translation_covers_all_three_units(
+    water_flow_unit, payload_unit
+):
+    # Z2M: the 0x501D aggregate byte 7 and the command-0x06 plan byte 19
+    # encode 0 = US gallon, 1 = liter, 2 = imperial gallon
+    # (sonoff.ts SWVZNEUnifiedIrrigationAmountUnitByCode, lines
+    # 305-320), while the 0x5021 attribute encodes 0 = liter,
+    # 1 = US gallon, 2 = imperial gallon.
+    single = SingleIrrigationState(
+        irrigation_mode=SingleIrrigationMode.Volume,
+        total_duration_min=0,
+        amount_unit=water_flow_unit,
+        amount=30,
+        fail_safe_duration_min=10,
+    )
+    assert encode_single_irrigation_payload(single)[7] == payload_unit
+
+    plan = IrrigationPlan(
+        amount_unit=water_flow_unit,
+        amount=30,
+        fail_safe_duration_min=10,
+        repeat_mode=IrrigationPlanRepeat.Custom,
+        repeat_value=0x7F,
+    )
+    assert encode_irrigation_plan_payload(plan)[19] == payload_unit
+
+
+@pytest.mark.parametrize(
+    ("payload_unit", "water_flow_unit"),
+    [(0x00, 0x01), (0x01, 0x00), (0x02, 0x02)],
+)
+def test_payload_unit_decodes_back_to_the_water_flow_code(
+    payload_unit, water_flow_unit
+):
+    # A device report carrying the payload code lands in the state as
+    # the 0x5021 code the amount-unit entities display.
+    payload = bytes(
+        [0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, payload_unit, 0x00, 0x1E, 0x00, 0x0A]
+    )
+    state = decode_single_irrigation_payload(payload)
+    assert state.amount_unit == water_flow_unit
 
 
 def test_irrigation_plan_payload_is_28_bytes_big_endian():
@@ -244,7 +309,7 @@ def test_irrigation_plan_payload_is_28_bytes_big_endian():
         total_duration_min=600,
         duration_min=10,
         interval_duration_min=20,
-        amount_unit=0x01,
+        amount_unit=0x01,  # 0x5021 US gallon
         amount=30,
         fail_safe_duration_min=10,
         create_datetime=0x05060708,
@@ -264,7 +329,7 @@ def test_irrigation_plan_payload_is_28_bytes_big_endian():
     assert payload[13:15] == (600).to_bytes(2, "big")
     assert payload[15:17] == (10).to_bytes(2, "big")
     assert payload[17:19] == (20).to_bytes(2, "big")
-    assert payload[19] == 0x01  # amount unit
+    assert payload[19] == 0x00  # amount unit: payload US gallon (0x5021 was 0x01)
     assert payload[20:22] == (30).to_bytes(2, "big")
     assert payload[22:24] == (10).to_bytes(2, "big")
     assert payload[24:28] == bytes([5, 6, 7, 8])  # create datetime BE
@@ -316,12 +381,34 @@ async def test_local_irrigation_write_merges_into_one_aggregate_write(app):
     record = records[0]
     assert record.attrid == cluster.AttributeDefs.single_irrigation_set.id
     assert int(record.value.type) == int(foundation.DataTypeId.array)
-    # Duration 25, duration mode: amount and failsafe zeroed.
+    # Duration 25, duration mode: amount and failsafe zeroed. The unit
+    # byte is the amount-unit cluster's default (0x5021 liter = 0x00)
+    # translated to the payload mapping: byte 7 = 0x01 = liter. The
+    # knowledge-base original sent 0x00 (US gallon) here.
     assert bytes(record.value.value.value) == bytes(
-        [0x00, 0x00, 25, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+        [0x00, 0x00, 25, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00]
     )
     # A successful write republishes the merged state locally.
     assert local.get("total_duration_min") == 25
+
+
+@pytest.mark.asyncio
+async def test_device_reported_unit_feeds_the_display_in_0x5021_codes(app):
+    # A device report with payload byte 7 = 1 (irrigation-mapping
+    # liter) must update the amount-unit entities as the 0x5021 code
+    # 0 (liter) — the knowledge-base original fed the raw byte through,
+    # which displayed "US gallon".
+    resolved = _resolved(app)
+    endpoint = resolved.endpoints[1]
+    amount_cluster = endpoint.sonoff_amount_unit_config
+
+    state = decode_single_irrigation_payload(
+        bytes([0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x1E, 0x00, 0x0A])
+    )
+    endpoint.sonoff_single_irrigation_config.update_single_irrigation_state(state)
+
+    assert amount_cluster._amount_unit == 0x00
+    assert amount_cluster.get("amount_unit") == 0x00
 
 
 @pytest.mark.asyncio
