@@ -6,6 +6,8 @@ from unittest import mock
 
 import pytest
 import sonoff_basic_zb1gsp  # noqa: F401
+import sonoff_hydro_duo  # noqa: F401
+import sonoff_hydro_one  # noqa: F401
 import sonoff_mini_zb1  # noqa: F401
 import sonoff_mini_zbdim  # noqa: F401
 import sonoff_snzb02b  # noqa: F401
@@ -35,6 +37,20 @@ def _signature(
         1: {
             "profile_id": 260,
             "device_type": zdo_t.LogicalType.EndDevice,
+            "in_clusters": in_clusters,
+            "out_clusters": [0x0019] if out_clusters is None else out_clusters,
+        }
+    }
+
+
+def _router_signature(
+    in_clusters: list[int], out_clusters: list[int] | None = None
+) -> dict[int, dict]:
+    """Build a plausible single-endpoint mains-powered-router signature."""
+    return {
+        1: {
+            "profile_id": 260,
+            "device_type": zdo_t.LogicalType.Router,
             "in_clusters": in_clusters,
             "out_clusters": [0x0019] if out_clusters is None else out_clusters,
         }
@@ -103,6 +119,28 @@ MODEL_SIGNATURES = {
     "BASIC-ZB1GSP": _signature(
         [0x0000, 0x0003, 0x0006, 0x0702, 0x0B04, 0xFC11]
     ),
+    # Water valves (mains-powered routers): Basic + private + OnOff on
+    # endpoint 1; the Hydro DUO is dual-channel (endpoint 2 mirrors it).
+    # Reconstructed from the quirk modules' clusters, not real captures.
+    "SWV-ZF2U": {
+        1: {
+            "profile_id": 260,
+            "device_type": zdo_t.LogicalType.Router,
+            "in_clusters": [0x0000, 0x0003, 0x0006, 0xFC11],
+            "out_clusters": [0x0019],
+        },
+        2: {
+            "profile_id": 260,
+            "device_type": zdo_t.LogicalType.Router,
+            "in_clusters": [0x0003, 0x0006, 0xFC11],
+            "out_clusters": [],
+        },
+    },
+    "SWV-ZF2E": "alias:SWV-ZF2U",
+    "SWV-ZFU": _router_signature([0x0000, 0x0003, 0x0006, 0xFC11]),
+    "SWV-ZFE": "alias:SWV-ZFU",
+    "SWV-ZNU": "alias:SWV-ZFU",
+    "SWV-ZNE": "alias:SWV-ZFU",
 }
 
 SNZB02DR2_SIGNATURE = MODEL_SIGNATURES["SNZB-02DR2"]
@@ -150,9 +188,10 @@ def build_zigpy_device(
         descriptor_capability_field=zdo_t.NodeDescriptor.DescriptorCapability.NONE,
     )
 
-    for ep_id, ep_signature in (
-        signature or MODEL_SIGNATURES.get(model, SNZB02DR2_SIGNATURE)
-    ).items():
+    model_signature = signature or MODEL_SIGNATURES.get(model, SNZB02DR2_SIGNATURE)
+    if isinstance(model_signature, str) and model_signature.startswith("alias:"):
+        model_signature = MODEL_SIGNATURES[model_signature.removeprefix("alias:")]
+    for ep_id, ep_signature in model_signature.items():
         endpoint = device.add_endpoint(ep_id)
         endpoint.status = zigpy.endpoint.Status.ZDO_INIT
         endpoint.profile_id = ep_signature["profile_id"]

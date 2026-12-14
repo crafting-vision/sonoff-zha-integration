@@ -48,6 +48,15 @@ for the knowledge-base provenance and the upstream coverage notes):
   reporting, the overload-protection thresholds (force-enabled before
   writes), a clear-energy button, a threshold-protection binary sensor
   and the energy sensors.
+- `sonoff_hydro_duo`: SWV-ZF2U / SWV-ZF2E (Hydro DUO) dual-channel water
+  valves: manual + scheduled irrigation editors per channel, rain delay,
+  the valve-state sensors and the usage sensors. A MULTI-MODEL module
+  (REGISTRY_ENTRIES/quirk_is_effective(model)).
+- `sonoff_hydro_one`: SWV-ZFU / SWV-ZFE (Hydro ONE) and SWV-ZNU /
+  SWV-ZNE (Hydro ONE Lite) water valves: the flow-meter treatment for
+  the ONE and a duration-only treatment for the ONE Lite, in two
+  registry entries. A MULTI-MODEL module (REGISTRY_ENTRIES/
+  quirk_is_effective(model)).
 
 Every model above except the SNZB-02DR2 has NO upstream zhaquirks entry; the
 cold-start consequence differs accordingly (see ``quirk_check_logic.py``).
@@ -83,6 +92,8 @@ BUNDLED_QUIRK_MODULES = (
     "sonoff_mini_zb1",
     "sonoff_mini_zbdim",
     "sonoff_basic_zb1gsp",
+    "sonoff_hydro_duo",
+    "sonoff_hydro_one",
 )
 
 for _module_name in BUNDLED_QUIRK_MODULES:
