@@ -44,6 +44,10 @@ for the knowledge-base provenance and the upstream coverage notes):
 - `sonoff_mini_zbdim`: MINI-ZBDIM dimmer switch: electrical sensors, the
   calibration workflow (start/stop buttons, status and progress) and the
   dimming configuration.
+- `sonoff_basic_zb1gsp`: BASIC-ZB1GSP smart socket: aligned electrical
+  reporting, the overload-protection thresholds (force-enabled before
+  writes), a clear-energy button, a threshold-protection binary sensor
+  and the energy sensors.
 
 Every model above except the SNZB-02DR2 has NO upstream zhaquirks entry; the
 cold-start consequence differs accordingly (see ``quirk_check_logic.py``).
@@ -78,6 +82,7 @@ BUNDLED_QUIRK_MODULES = (
     "sonoff_snzb09p",
     "sonoff_mini_zb1",
     "sonoff_mini_zbdim",
+    "sonoff_basic_zb1gsp",
 )
 
 for _module_name in BUNDLED_QUIRK_MODULES:

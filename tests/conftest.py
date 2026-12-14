@@ -5,6 +5,7 @@ from __future__ import annotations
 from unittest import mock
 
 import pytest
+import sonoff_basic_zb1gsp  # noqa: F401
 import sonoff_mini_zb1  # noqa: F401
 import sonoff_mini_zbdim  # noqa: F401
 import sonoff_snzb02b  # noqa: F401
@@ -97,6 +98,10 @@ MODEL_SIGNATURES = {
     # Dimmer switch: OnOff + Level + ElectricalMeasurement + private.
     "MINI-ZBDIM": _signature(
         [0x0000, 0x0003, 0x0006, 0x0008, 0x0B04, 0xFC11]
+    ),
+    # Smart socket: OnOff + Metering + ElectricalMeasurement + private.
+    "BASIC-ZB1GSP": _signature(
+        [0x0000, 0x0003, 0x0006, 0x0702, 0x0B04, 0xFC11]
     ),
 }
 
