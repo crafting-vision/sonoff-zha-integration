@@ -19,6 +19,9 @@ for the knowledge-base provenance and the upstream coverage notes):
   entry that wins and adds the remote-sensor entities.
 - `sonoff_snzb02b`: SNZB-02B (AirGuard TH Lite) temperature/humidity sensor
   with calibration offsets and a calculated dew point/VPD cluster.
+- `sonoff_snzb02m`: SNZB-02M (AirGuard TH Pressure) temperature/humidity/
+  pressure sensor with compensation offsets and a calculated dew
+  point/saturation-vapor-pressure cluster.
 
 Every model above except the SNZB-02DR2 has NO upstream zhaquirks entry; the
 cold-start consequence differs accordingly (see ``quirk_check_logic.py``).
@@ -45,6 +48,7 @@ _LOGGER = logging.getLogger(__name__)
 BUNDLED_QUIRK_MODULES = (
     "sonoff_snzb02dr2",
     "sonoff_snzb02b",
+    "sonoff_snzb02m",
 )
 
 for _module_name in BUNDLED_QUIRK_MODULES:
