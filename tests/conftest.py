@@ -9,6 +9,7 @@ import sonoff_snzb02b  # noqa: F401
 import sonoff_snzb02m  # noqa: F401
 import sonoff_snzb02ul  # noqa: F401
 import sonoff_snzb03pr2  # noqa: F401
+import sonoff_snzb04pr2  # noqa: F401
 
 # Importing registers the quirk (and, for the 02DR2 first, the built-in
 # snzb02d) into ZHA's global registry. Each module is imported the same way
@@ -59,6 +60,16 @@ MODEL_SIGNATURES = {
     "SNZB-03PR2": _signature(
         [0x0000, 0x0001, 0x0003, 0x0400, 0x0406, 0xFC11]
     ),
+    # Contact sensor; signature recorded in the knowledge-base script:
+    # in 0,1,3,32,1280,64529,64567 out 3,6,25.
+    "SNZB-04PR2": {
+        1: {
+            "profile_id": 260,
+            "device_type": zdo_t.LogicalType.EndDevice,
+            "in_clusters": [0x0000, 0x0001, 0x0003, 0x0020, 0x0500, 0xFC11, 0xFC57],
+            "out_clusters": [0x0003, 0x0006, 0x0019],
+        }
+    },
 }
 
 SNZB02DR2_SIGNATURE = MODEL_SIGNATURES["SNZB-02DR2"]
