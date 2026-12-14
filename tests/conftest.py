@@ -6,6 +6,7 @@ from unittest import mock
 
 import pytest
 import sonoff_mini_zb1  # noqa: F401
+import sonoff_mini_zbdim  # noqa: F401
 import sonoff_snzb02b  # noqa: F401
 
 # Importing registers the quirk (and, for the 02DR2 first, the built-in
@@ -92,6 +93,10 @@ MODEL_SIGNATURES = {
     ),
     "MINI-ZB1GP": _signature(
         [0x0000, 0x0003, 0x0006, 0x0702, 0x0B04, 0xFC11]
+    ),
+    # Dimmer switch: OnOff + Level + ElectricalMeasurement + private.
+    "MINI-ZBDIM": _signature(
+        [0x0000, 0x0003, 0x0006, 0x0008, 0x0B04, 0xFC11]
     ),
 }
 

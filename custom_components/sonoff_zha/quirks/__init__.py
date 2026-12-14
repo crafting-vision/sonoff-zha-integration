@@ -41,6 +41,9 @@ for the knowledge-base provenance and the upstream coverage notes):
   (one knowledge-base script registering three devices): it exposes
   REGISTRY_ENTRIES/BUILTIN_ENTRIES/quirk_is_effective(model) instead of
   the single-model REGISTRY_ENTRY protocol.
+- `sonoff_mini_zbdim`: MINI-ZBDIM dimmer switch: electrical sensors, the
+  calibration workflow (start/stop buttons, status and progress) and the
+  dimming configuration.
 
 Every model above except the SNZB-02DR2 has NO upstream zhaquirks entry; the
 cold-start consequence differs accordingly (see ``quirk_check_logic.py``).
@@ -74,6 +77,7 @@ BUNDLED_QUIRK_MODULES = (
     "sonoff_snzb06p24",
     "sonoff_snzb09p",
     "sonoff_mini_zb1",
+    "sonoff_mini_zbdim",
 )
 
 for _module_name in BUNDLED_QUIRK_MODULES:
