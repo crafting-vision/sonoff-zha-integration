@@ -50,31 +50,32 @@ land on this quirk. Registered models: SWV-ZF2E (primary), SWV-ZF2U,
 SWV-ZF2, SWV-ZN2E and SWV-ZN2U (the last two are knowledge-base claims
 Zigbee2MQTT does not know; kept per the knowledge-base original).
 
-Deviation from the knowledge-base original (Z2M-verified, pending
-real-device confirmation)
+Known difference with the Zigbee2MQTT definition (kept as the
+knowledge-base original per the owner's first-version decision)
 ---------------------------------------------------------------------
 The single-irrigation aggregate payload (0x501D, 12 bytes, unit at byte
 7) and the irrigation plan payload (command 0x06, unit at byte 19)
-encode the amount unit with the IRRIGATION amount-unit mapping —
-0 = US gallon, 1 = liter, 2 = imperial gallon (zigbee-herdsman-
-converters src/devices/sonoff.ts: SWVZNEUnifiedIrrigationAmountUnitByCode
-at lines 305-320, and the array[7] packing at lines 4745-4786) — which
-DIFFERS from the unified 0x5021 water-flow-unit attribute mapping
-(0 = liter, 1 = US gallon, 2 = imperial gallon, same file lines
-302-306). The knowledge-base original conflated the two: it copied the
-0x5021 code straight into the payload byte (its
-``SINGLE_IRRIGATION_ZB_AMOUNT_UNIT_LITER = 0x00`` and the global
-amount-unit cluster's value), so its "liter" default told the device
-"US gallon" — and a device-reported liter payload byte (1) fed back as
-"US gallon" into the amount-unit entities. This module translates at
-the two codecs (encode/decode of the 12-byte payload, encode of the
-28-byte plan payload); the state fields, the 0x5021 attribute and its
-``IrrigationAmountUnit`` enum keep the unified mapping untouched. This
-is the package's first deviation from the knowledge-base original made
-on external evidence; the sibling ``sonoff_hydro_one`` module needs no
-such fix (its payload unit byte is only ever a device-reported code or
-the 0x01 liter default — matching Zigbee2MQTT). Real-device
-verification pending.
+carry the amount-unit byte exactly as the knowledge-base original
+writes it: the state's amount-unit code — the unified 0x5021
+water-flow-unit mapping (0 = liter, 1 = US gallon, 2 = imperial
+gallon) — goes straight into the payload byte. Zigbee2MQTT instead
+packs those bytes with the IRRIGATION amount-unit mapping
+(0 = US gallon, 1 = liter, 2 = imperial gallon;
+zigbee-herdsman-converters src/devices/sonoff.ts:
+SWVZNEUnifiedIrrigationAmountUnitByCode at lines 305-320, the array[7]
+packing at lines 4745-4786 and the irrigationPlanSettings packing at
+lines 6211-6216), so the two disagree for liter and US gallon: this
+module's "liter" default writes payload byte 0x00 (which Z2M's mapping
+reads as US gallon), and a device-reported liter byte (1) feeds back as
+"US gallon" into the amount-unit entities. Per the owner's 2026-12-15
+decision the first version reuses the knowledge-base script without
+modification, so the original behavior stands; the difference is a
+known issue to be resolved after takeover, alongside the other audit
+findings (the Z2M consistency audit: manual-irrigation payload bytes
+3-6 zeroed, the missing firmware-version gate for the unified units,
+the plan create_datetime epoch). See the "known differences with Z2M"
+section of docs/acceptance/hydro-duo.md for how to tell which side is
+right on real hardware.
 
 What this quirk adds
 --------------------
@@ -101,9 +102,9 @@ Structural adaptations to the vendored file (protocol untouched)
   shims to their canonical ``zhaquirks.builder`` location; the vendored
   file imported EntityType twice (a leftover), merged into one import.
 - ``also_applies_to`` trimmed to the knowledge-base claims minus
-  SWV-ZNE/SWV-ZNU (see the disambiguation above); the payload amount-unit
-  translation is the one protocol deviation (see the deviation section
-  above).
+  SWV-ZNE/SWV-ZNU (see the disambiguation above); everything else is the
+  vendored protocol as-is (the amount-unit byte difference with Z2M is
+  documented above as a known difference, not changed).
 - Registration captured as ``REGISTRY_ENTRIES`` (multi-model module:
   one registry entry covers all five dual-channel models);
   ``BUILTIN_ENTRIES`` stays empty (upstream has no entries for these
@@ -170,30 +171,7 @@ SINGLE_IRRIGATION_FAIL_SAFE_MAX = 719
 SINGLE_IRRIGATION_DEFAULT_TOTAL_DURATION_MIN = 10
 SINGLE_IRRIGATION_DEFAULT_AMOUNT = 30
 SINGLE_IRRIGATION_DEFAULT_FAIL_SAFE_DURATION_MIN = 10
-#: Default amount unit as a 0x5021 water-flow-unit code (0 = liter).
-SINGLE_IRRIGATION_WATER_FLOW_UNIT_LITER = 0x00
-# The 12-byte single irrigation aggregate (0x501D, payload byte 7) and the
-# irrigation plan payload (command 0x06, byte 19) encode the amount unit
-# with the IRRIGATION amount-unit mapping — 0 = US gallon, 1 = liter,
-# 2 = imperial gallon (zigbee-herdsman-converters src/devices/sonoff.ts,
-# SWVZNEUnifiedIrrigationAmountUnitByCode at lines 305-320 and the
-# array[7] packing at lines 4745-4786) — which differs from the unified
-# 0x5021 water-flow-unit attribute mapping (0 = liter, 1 = US gallon,
-# 2 = imperial gallon, same file at lines 302-306). The knowledge-base
-# original conflated the two: it copied the 0x5021 code into the payload
-# byte, so its "liter" default (0x00) told the device "US gallon" (and a
-# device-reported liter payload byte fed back as "US gallon" into the
-# amount-unit entities). The codecs below translate between the two
-# mappings; the state fields, the 0x5021 attribute and its enum keep the
-# unified mapping. Pending real-device confirmation — see the module
-# docstring's "Deviation from the knowledge-base original" section.
-#: Irrigation payload amount-unit code for each 0x5021 water-flow-unit
-#: code. The table is its own inverse (liter/US swap, imperial fixed).
-IRRIGATION_UNIT_BY_WATER_FLOW_UNIT = {0x00: 0x01, 0x01: 0x00, 0x02: 0x02}
-WATER_FLOW_UNIT_BY_IRRIGATION_UNIT = dict(
-    (payload_code, water_flow_code)
-    for water_flow_code, payload_code in IRRIGATION_UNIT_BY_WATER_FLOW_UNIT.items()
-)
+SINGLE_IRRIGATION_ZB_AMOUNT_UNIT_LITER = 0x00
 IRRIGATION_PLAN_PAYLOAD_LEN = 28
 IRRIGATION_PLAN_MAX_COUNT = 6
 IRRIGATION_PLAN_SET_COMMAND_ID = 0x06
@@ -323,7 +301,7 @@ class SingleIrrigationState:
     total_duration_min: int = SINGLE_IRRIGATION_DEFAULT_TOTAL_DURATION_MIN
     duration_min: int = SINGLE_IRRIGATION_DURATION_MIN_MIN
     # interval_duration_min: int = 0
-    amount_unit: int = SINGLE_IRRIGATION_WATER_FLOW_UNIT_LITER
+    amount_unit: int = SINGLE_IRRIGATION_ZB_AMOUNT_UNIT_LITER
     amount: int = SINGLE_IRRIGATION_DEFAULT_AMOUNT
     fail_safe_duration_min: int = SINGLE_IRRIGATION_DEFAULT_FAIL_SAFE_DURATION_MIN
 
@@ -358,7 +336,7 @@ class IrrigationPlan:
     total_duration_min: int = SINGLE_IRRIGATION_DEFAULT_TOTAL_DURATION_MIN  # Total duration
     duration_min: int = 0
     interval_duration_min: int = 0                                          # Interval duration
-    amount_unit: int = SINGLE_IRRIGATION_WATER_FLOW_UNIT_LITER              # Amount unit (0x5021 code)
+    amount_unit: int = SINGLE_IRRIGATION_ZB_AMOUNT_UNIT_LITER               # Amount unit
     amount: int = SINGLE_IRRIGATION_DEFAULT_AMOUNT                          # Amount
     fail_safe_duration_min: int = SINGLE_IRRIGATION_DEFAULT_FAIL_SAFE_DURATION_MIN
     create_datetime: int = 0
@@ -440,9 +418,7 @@ def encode_irrigation_plan_payload(plan: IrrigationPlan) -> bytes:
         *_put_u16_be(plan.total_duration_min),
         *_put_u16_be(plan.duration_min),
         *_put_u16_be(plan.interval_duration_min),
-        IRRIGATION_UNIT_BY_WATER_FLOW_UNIT.get(
-            int(plan.amount_unit), int(plan.amount_unit)
-        ),
+        int(plan.amount_unit),
         *_put_u16_be(plan.amount),
         *_put_u16_be(plan.fail_safe_duration_min),
         *_put_u32_be(plan.create_datetime),
@@ -528,10 +504,7 @@ def decode_single_irrigation_payload(
         total_duration_min=_u16_be(data[1:3]),
         # duration_min=_u16_be(data[3:5]),
         # interval_duration_min=_u16_be(data[5:7]),
-        # The payload byte 7 carries the IRRIGATION amount-unit code;
-        # translate it to the 0x5021 water-flow-unit code the state and
-        # the amount-unit entities work with (unknown codes pass through).
-        amount_unit=WATER_FLOW_UNIT_BY_IRRIGATION_UNIT.get(data[7], data[7]),
+        amount_unit=data[7],
         amount=_u16_be(data[8:10]),
         fail_safe_duration_min=_u16_be(data[10:12]),
     )
@@ -559,13 +532,7 @@ def encode_single_irrigation_payload(state: SingleIrrigationState) -> bytes:
         *_put_u16_be(total_duration_min),
         *_put_u16_be(0),
         *_put_u16_be(0),
-        # Payload byte 7 carries the IRRIGATION amount-unit code (the
-        # knowledge-base original wrote the 0x5021 code here, i.e. 0x00
-        # for liter — which the device reads as US gallon); translate
-        # from the state's 0x5021 code, unknown codes pass through.
-        IRRIGATION_UNIT_BY_WATER_FLOW_UNIT.get(
-            int(state.amount_unit), int(state.amount_unit)
-        ),
+        int(state.amount_unit),
         *_put_u16_be(amount),
         *_put_u16_be(fail_safe_duration_min),
     ]

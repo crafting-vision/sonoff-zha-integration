@@ -19,6 +19,15 @@
 | 5 | Threshold protection（二进制传感器） | 触发故障 | on；清除后 off |
 | 6 | Clear energy consumption（按钮） | 按一下 | 设备侧电能计数清零 |
 
+## 与 Z2M 的已知差异（第一版不改）
+
+Owner 2026-12-15 决定：**第一版完全复用知识库原脚本**。以下与 Z2M（release 26.89.0）的分歧保持原样，真机逐条试出"哪边是对的"后**记回本节**（作为接手后迭代的依据）。行号证据见审计报告（chat-scratch `fb632bda217270f51fe9fcf801177c5c/z2m-audit-details.md`）。
+
+| # | 差异 | 真机怎么判 | 判了记哪 |
+| --- | --- | --- | --- |
+| 1 | 阈值使能开关呈现：同 BASIC-ZB1GSP（Z2M 暴露三个使能，sonoff.ts 11830-11900；包只暴露电压使能，其余强制写 1） | 同 BASIC 做法 | 本表第 1 行 |
+| 2 | Z2M 有、包没有的功能：`energy_yesterday`、`outlet_control_protect`、readRecord | 不阻塞验收 | — |
+
 ## 需真机确认的点
 
 - 电流/功率阈值隐藏使能位强制写 1（设阈值即生效）。

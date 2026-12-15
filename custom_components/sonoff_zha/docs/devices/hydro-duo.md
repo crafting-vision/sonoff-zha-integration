@@ -77,12 +77,16 @@ acceptance list.)
 5. **Rain delay**: set hours and press `4.3 Rain delay set` — scheduled runs are
    suspended; `4.4 Rain delay clear` ends it early.
 
-**Unit handling note**: the quirk translates the amount-unit byte between the
-payload mapping (0 = US gal, 1 = L, 2 = imp gal) and the 0x5021 attribute's
-mapping (0 = L, 1 = US gal, 2 = imp gal) per the Zigbee2MQTT definition —
-this is a deliberate deviation from the knowledge-base script (which conflated
-the two), pending real-device confirmation. See the `sonoff_hydro_duo` module
-docstring for the analysis.
+**Unit handling note**: the quirk writes the amount-unit byte of the
+irrigation payloads exactly as the knowledge-base script does — the
+selected 0x5021 unit code (0 = L, 1 = US gal, 2 = imp gal) straight into
+the payload byte. This is a **known difference with the Zigbee2MQTT
+definition** (Z2M packs the payload byte with 0 = US gal, 1 = L,
+2 = imp gal), kept as the knowledge-base original per the owner's
+first-version decision and to be resolved after takeover — see the
+`sonoff_hydro_duo` module docstring and the "与 Z2M 的已知差异" section of
+`docs/acceptance/hydro-duo.md` for how real-device testing will tell
+which side is right.
 
 ## Prerequisites
 

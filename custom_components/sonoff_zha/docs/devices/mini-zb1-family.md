@@ -21,7 +21,7 @@ The three models share one quirk; what you get depends on the model:
 | Entity | What it does |
 | --- | --- |
 | `Network LED` (switch) | The status LED on the device |
-| `Turbo mode` (switch) | Faster relay switching (louder click) |
+| `Turbo mode` (switch) | **Zigbee radio transmit-power boost** for better range (off = 9 dBm, on = 20 dBm; not a relay setting) |
 | `Delayed power on state` (switch) + `Delayed power on time` (number, 0.5–3599.5 s) | After power returns, wait this long before restoring the relay state (appliance protection) |
 
 ### External switch (MINI-ZB1GSP / MINI-ZB1GS)

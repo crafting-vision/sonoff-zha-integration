@@ -210,10 +210,12 @@ def test_lite_schedule_mode_is_duration_only():
 
 
 def test_single_irrigation_payload_is_big_endian_12_bytes():
-    # The single-irrigation codec needs NO translation: zb_amount_unit
-    # already carries the payload's IRRIGATION amount-unit code
-    # (0 = US gallon, 1 = liter, per Z2M sonoff.ts lines 305-320 and
-    # 4745-4786). 0 here is the US-gallon code.
+    # Bytes sent = the knowledge-base original's bytes: zb_amount_unit
+    # goes straight into payload byte 7 (the original script has no
+    # translation; its liter default is 0x01). KNOWN DIFFERENCE with Z2M
+    # (kept as the original per the owner's first-version decision): Z2M
+    # reads byte 7 with the irrigation mapping (0 = US gallon, 1 =
+    # liter) and packs the user's translated unit selection here.
     state = SingleIrrigationState(
         irrigation_mode=SingleIrrigationMode.Duration,
         total_duration_min=10,
@@ -259,43 +261,36 @@ def test_irrigation_plan_payload_is_28_bytes():
     assert payload[0] == 2
     assert payload[2] == 0x00  # Odd_Day loop
     assert payload[8] == 0x01  # Volume mode
-    # Imperial gallon encodes as 2 in both mappings — the translated
-    # value matches the knowledge-base original's raw byte here.
-    assert payload[19] == 0x02  # payload imperial gallon
+    # Imperial gallon is 2 in both mappings, so the raw state code and
+    # Z2M's translated code coincide on the wire here.
+    assert payload[19] == 0x02  # the state's raw unit code
     assert payload[20:22] == (100).to_bytes(2, "big")
 
 
-@pytest.mark.parametrize(
-    ("water_flow_unit", "payload_unit"),
-    [
-        (0x00, 0x01),  # liter
-        (0x01, 0x00),  # US gallon
-        (0x02, 0x02),  # imperial gallon (unified firmware >= 1.1.0)
-    ],
-)
-def test_plan_payload_unit_translates_from_the_0x5021_code(
-    water_flow_unit, payload_unit
-):
-    # The knowledge-base original fed the 0x5021 water-flow-unit code
-    # from _current_water_flow_unit straight into plan payload byte 19
-    # (so its "liter" default told the device "US gallon"); the codec
-    # now translates. Z2M: 0x501D/0x501F/cmd-0x06 use the IRRIGATION
-    # amount-unit mapping 0 = US gallon, 1 = liter, 2 = imperial gallon
-    # (sonoff.ts lines 305-320, 6211-6216).
+@pytest.mark.parametrize("amount_unit", [0x00, 0x01, 0x02])
+def test_plan_payload_unit_byte_is_the_knowledge_base_original(amount_unit):
+    # Bytes sent = the knowledge-base original's bytes: _current_water_
+    # flow_unit's 0x5021 code goes straight into plan payload byte 19
+    # (the original script has no translation). KNOWN DIFFERENCE with
+    # Z2M, kept as the original per the owner's first-version decision:
+    # Z2M packs byte 19 with the irrigation mapping (0 = US gallon,
+    # 1 = liter, 2 = imperial gallon; sonoff.ts lines 305-320,
+    # 6211-6216), so its liter byte is 0x01 where this module sends the
+    # raw state code.
     plan = IrrigationPlan(
-        amount_unit=water_flow_unit,
+        amount_unit=amount_unit,
         amount=100,
         fail_safe_duration_min=60,
         repeat_mode=IrrigationPlanRepeat.Odd_Day,
         repeat_value=0,
     )
-    assert encode_irrigation_plan_payload(plan)[19] == payload_unit
+    assert encode_irrigation_plan_payload(plan)[19] == amount_unit
 
 
 def test_duration_only_plan_unit_placeholder_encodes_liter(app):
-    # The duration-only override returns the 0x5021 liter code; through
-    # the translated plan codec that encodes payload byte 19 = 0x01
-    # (liter) — the same wire byte the knowledge-base original sent.
+    # The duration-only override returns the original's fixed payload
+    # code 0x01, which lands in plan byte 19 unchanged — the
+    # knowledge-base original's wire byte.
     resolved = _resolved(app, "SWV-ZNU")
     plan_cluster = resolved.endpoints[1].sonoff_irrigation_plan_config
 

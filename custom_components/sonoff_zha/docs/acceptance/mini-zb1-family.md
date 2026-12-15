@@ -15,7 +15,7 @@ quirk `sonoff_mini_zb1`（一个模块三个型号）· 真机验证状态：**�
 | # | 实体（界面名） | 操作 | 应看到 |
 | --- | --- | --- | --- |
 | 1 | Network LED（开关） | 切换 | 设备状态灯亮/灭 |
-| 2 | Turbo mode（开关） | 切换 | 继电器吸合速度/声音变化 |
+| 2 | Turbo mode（开关） | 切换 | **Zigbee 无线发射功率**：关=9 dBm、开=20 dBm（增强信号覆盖，不是继电器设置） |
 | 3 | （1GSP/1GS）Delayed power on state + time | 断电再上电 | 按设定延时后恢复继电器状态 |
 | 4 | （1GSP/1GS）External trigger mode（选择） | 换 Edge/Pulse/follow 模式 | 外接开关行为随之变化 |
 | 5 | （1GSP/1GS）Detach relay（开关） | 打开 | 外接开关只报动作，继电器由 HA 驱动 |
@@ -33,6 +33,17 @@ quirk `sonoff_mini_zb1`（一个模块三个型号）· 真机验证状态：**�
 | 12 | Overvoltage / Undervoltage monitoring threshold + enabled | 设阈值+开关 | 电压越界时断开 |
 | 13 | （仅 1GSP）Protection external switch restore / Protection auto recover（开关） | 配置恢复方式 | 故障清除后按配置恢复 |
 | 14 | ZHA 事件 | 触发故障 | 事件 `Electrical_Status Overheat`/`Overload`/`Overload And Overheat`/`Normal` |
+
+## 与 Z2M 的已知差异（第一版不改）
+
+Owner 2026-12-15 决定：**第一版完全复用知识库原脚本**。以下与 Z2M（release 26.89.0）的分歧保持原样，真机逐条试出"哪边是对的"后**记回本节**（作为接手后迭代的依据）。行号证据见审计报告（chat-scratch `fb632bda217270f51fe9fcf801177c5c/z2m-audit-details.md`）。
+
+| # | 差异 | 真机怎么判 | 判了记哪 |
+| --- | --- | --- | --- |
+| 1 | **功率解码**（1GSP/1GP）：包按**补码有符号**解码 0x7006（原件新版脚本的修复项），Z2M 按无符号 `value/1000`（sonoff.ts 9114-9124）——出口/反向功率为负时 Z2M 会读成 ~4.29e6 W，**包大概率正确** | 接太阳能/可回馈负载看反向功率：显示为负 = 包对（Z2M 疑缺陷，接手后向上游提）；天文数字 = 再核 | 本表第 1 行 |
+| 2 | Z2M 在继电器 OFF 时强制 power=0（9121-9124，注释"关后仍在上报"）；包不做 | 关继电器看功率实体：残留小值或 0 | 本表第 2 行 |
+| 3 | Z2M 有、包没有的功能：`energy_yesterday`（0x700B）、**inching 点动**（11091）、计量通信错误事件（fault bit1） | 不阻塞验收；接手后按需补 | — |
+| 4 | 故障事件：包解 0x07020000/1/4/5（正常/过热/过载/过载+过热），Z2M 另解 bit1=计量通信错误（7100-7130） | 触发一次过载看事件文本 | 本表第 4 行 |
 
 ## 需真机确认的点
 
