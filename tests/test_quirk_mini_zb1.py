@@ -381,8 +381,8 @@ def _fault_report(cluster, code):
 
     # The event is a keyword-only dataclass whose field set differs between
     # the two stacks this suite runs on: zigpy 2.5 added a mandatory
-    # ``data_type`` field that zigpy 2.4.1 (what HA 2026.11.3's zha 2.4.3
-    # pins, i.e. what real users run) does not have. The quirk's handler
+    # ``data_type`` field that zigpy 2.4.1 (the version HA 2026.11.3's zha
+    # 2.4.3 pins) does not have. The quirk's handler
     # reads only ``attribute_id``/``value``, so both versions get the same
     # report and the test asserts the same behaviour on each.
     event_kwargs = {
