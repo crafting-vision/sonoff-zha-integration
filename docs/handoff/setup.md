@@ -63,18 +63,45 @@ uv venv --python 3.14 .venv-ha
 uv pip install --python .venv-ha/bin/python "homeassistant==2026.11.3" pytest pytest-asyncio pyyaml
 ```
 
-没有 uv 的等价命令：
+`homeassistant` 这个包本身不带 ZHA 的库，HA 锁定的 zha / zha-quirks 版本写在 HA 包里
+zha 组件的 `manifest.json` 里（2026.11.3 锁的是 zha 2.4.3、zha-quirks 2.4.1）——
+照抄进去，不用手记版本号：
+
+```sh
+uv pip install --python .venv-ha/bin/python "zha==2.4.3" "zha-quirks==2.4.1"
+```
+
+**zha 2.4.3 顺带锁 zigpy 2.4.1，但我们这套环境用 zigpy 2.5.2**（和第一套一致；
+zha 2.4.3 在它上面工作正常，此前 362 × 2 全绿就是在这套组合上验的）。装完上面
+两步后再把 zigpy 升上来：
+
+```sh
+uv pip install --python .venv-ha/bin/python "zigpy==2.5.2"
+```
+
+没有 uv 的等价命令（三步同样）：
 
 ```sh
 python3.14 -m venv .venv-ha
 .venv-ha/bin/pip install "homeassistant==2026.11.3" pytest pytest-asyncio pyyaml
+.venv-ha/bin/pip install "zha==2.4.3" "zha-quirks==2.4.1"
+.venv-ha/bin/pip install "zigpy==2.5.2"
 ```
 
-装完确认 HA 版本（这套环境要能真的跑起一个 Home Assistant，第 5 节用它）：
+装完确认版本（这套环境要能真的跑起一个 Home Assistant，第 5 节用它）：
 
 ```sh
 .venv-ha/bin/hass --version    # 应输出 2026.11.3
 ```
+
+> **一个已知的差异，别在这里绕晕**：如果**不**做最后一步升 zigpy、严格按
+> zha 2.4.3 官方锁的 zigpy 2.4.1 跑测试，`tests/test_quirk_mini_zb1.py` 里
+> 有 1 个测试会不过——是**测试代码**用了 zigpy 2.5 才有的接口
+> （`AttributeReportedEvent(data_type=…)`），不是适配脚本的问题（其余 361 个
+> 测试在 zigpy 2.4.1 上全绿）。也就是说：真实用户的 HA 2026.11.3 解析到的
+> zigpy 版本和我们的测试环境不完全一样。这条已记录在
+> [`status.md`](status.md) "还没有验证的"里，要不要把测试改成两个 zigpy
+> 版本都能跑，由项目负责人决定——你不用动测试。
 
 ## 4. 跑测试和代码检查（两套都要跑）
 
