@@ -379,18 +379,26 @@ def _fault_report(cluster, code):
     """Feed a fault-code REPORT through the report event the KB listens to."""
     from zigpy.zcl import AttributeReportedEvent
 
-    event = AttributeReportedEvent(
-        device_ieee="00:0d:6f:00:11:22:33:44",
-        endpoint_id=cluster.endpoint.endpoint_id,
-        cluster_id=cluster.cluster_id,
-        cluster_type=cluster._type,
-        attribute_id=cluster.AttributeDefs.fault_code.id,
-        value=code,
-        raw_value=code,
-        data_type=None,
-        manufacturer_code=None,
-        attribute_name=None,
-    )
+    # The event is a keyword-only dataclass whose field set differs between
+    # the two stacks this suite runs on: zigpy 2.5 added a mandatory
+    # ``data_type`` field that zigpy 2.4.1 (what HA 2026.11.3's zha 2.4.3
+    # pins, i.e. what real users run) does not have. The quirk's handler
+    # reads only ``attribute_id``/``value``, so both versions get the same
+    # report and the test asserts the same behaviour on each.
+    event_kwargs = {
+        "device_ieee": "00:0d:6f:00:11:22:33:44",
+        "endpoint_id": cluster.endpoint.endpoint_id,
+        "cluster_id": cluster.cluster_id,
+        "cluster_type": cluster._type,
+        "attribute_id": cluster.AttributeDefs.fault_code.id,
+        "value": code,
+        "raw_value": code,
+        "manufacturer_code": None,
+        "attribute_name": None,
+    }
+    if "data_type" in AttributeReportedEvent.__dataclass_fields__:
+        event_kwargs["data_type"] = None
+    event = AttributeReportedEvent(**event_kwargs)
     cluster.emit(AttributeReportedEvent.event_type, event)
 
 
