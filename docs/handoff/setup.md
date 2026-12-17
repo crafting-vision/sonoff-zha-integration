@@ -25,8 +25,9 @@
 （zigpy 2.5.2、zha 2.5.2、zha-quirks 2.5.1——"zha"是 ZHA 功能的库，"zha-quirks"
 是官方适配脚本库，"zigpy" 是它们下面的 Zigbee 协议库）；第二套严格按
 Home Assistant 2026.11.3 自己的锁定来装（zha 2.4.3、zha-quirks 2.4.1，以及
-它们带出来的 zigpy 2.4.1——真实用户装到的就是这三个版本）。适配脚本必须在
-"用户实际在用的 HA"上工作，不是只在最新开发版上工作，所以两套都要绿。
+它们带出来的 zigpy 2.4.1）。适配脚本必须在"用户实际在用的 HA"上工作，不是
+只在最新开发版上工作，所以两套都要绿。zigpy 是新旧两版都测的（测试两个版本
+都能跑，2026-12-17 各 362 个全绿）。
 
 ## 1. 克隆仓库
 
@@ -77,8 +78,7 @@ HA 包里 zha 组件的 `manifest.json` 里。装完 homeassistant 后用下面�
 # 2026.11.3 时输出：zha==2.4.3 zha-quirks==2.4.1
 ```
 
-把查出来的装进去（zha 会按它自己的锁定带出 zigpy，2026.11.3 下是 zigpy 2.4.1，
-和真实用户装到的一致）：
+把查出来的装进去（zha 会按它自己的锁定带出 zigpy，2026.11.3 下是 zigpy 2.4.1）：
 
 ```sh
 uv pip install --python .venv-ha/bin/python "zha==2.4.3" "zha-quirks==2.4.1"
@@ -99,7 +99,8 @@ python3.14 -m venv .venv-ha
 .venv-ha/bin/python -c "import importlib.metadata as md; \
   print('zha', md.version('zha'), '| zha-quirks', md.version('zha-quirks'), \
   '| zigpy', md.version('zigpy'))"
-# 2026.11.3 下应输出：zha 2.4.3 | zha-quirks 2.4.1 | zigpy 2.4.1
+# 全新装好后应输出：zha 2.4.3 | zha-quirks 2.4.1 | zigpy 2.4.1
+# （在这套环境里启动过一次 HA 之后 zigpy 会变版本，属正常，见第 7 节）
 ```
 
 ## 4. 跑测试和代码检查（两套都要跑）
@@ -296,6 +297,12 @@ nohup <仓库目录>/.venv-ha/bin/hass --config /路径自选/sonoff-zha-accepta
 - **`http:` YAML 的 5 分钟坑**（见 5.2）——这是最隐蔽的一个，出问题的样子是
   "HA 起来 5 分钟整就死，nohup 后台没人拉它"。
 - **测试要两套都跑**，只跑一套不算数：用户实际用的 HA 随附的是第二套那组版本。
+- **在 `.venv-ha` 里启动过一次 Home Assistant 之后，它的 zigpy 版本会变**（2026-12-17
+  实测：2.4.1 → 2.5.2），不是你装错了。原因：HA 启动时逐个安装缺的组件依赖、
+  而且带 `--upgrade`；装到 `universal-silabs-flasher`（HA 自带
+  homeassistant_hardware 组件的依赖）时，它对 zigpy 只有下限要求（≥1.3.0）、
+  HA 的约束文件也不锁 zigpy，zigpy 就被顶到当时的最新版。测试在 zigpy 新旧
+  两个版本上都能跑（本轮已验证），所以不用重建环境，核对版本时别被吓到。
 - **改了服务描述文件后**（`custom_components/sonoff_zha/` 下的 `services.yaml`、
   `strings.json`、`translations/*.json`）：两套测试不会碰它们（测试不启动 HA），
   但 GitHub 上的 hassfest 检查会。本地先跑同款检查：
