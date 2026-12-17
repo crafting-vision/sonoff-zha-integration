@@ -85,7 +85,8 @@ definition** (Z2M packs the payload byte with 0 = US gal, 1 = L,
 2 = imp gal), kept as the knowledge-base original per the owner's
 first-version decision and to be resolved after takeover — see the
 `sonoff_hydro_duo` module docstring and the "与 Z2M 的已知差异" section of
-`docs/acceptance/hydro-duo.md` for how real-device testing will tell
+[`docs/acceptance/hydro-duo.md`](https://github.com/crafting-vision/sonoff-zha-integration/blob/main/docs/acceptance/hydro-duo.md)
+in the source repository for how real-device testing will tell
 which side is right.
 
 ## Prerequisites

@@ -1,16 +1,22 @@
 # SONOFF ZHA Support
 
-> **交接文档（中文）** — 接手验证的同事从 [`docs/handoff/README.md`](docs/handoff/README.md) 开始：环境搭建、样机清单、验证要盯的问题和当前进度。
-> Handoff / onboarding guide (Chinese) for teammates joining the verification effort: start at [`docs/handoff/README.md`](docs/handoff/README.md).
+> **⚠️ Verification release — no device verified on real hardware yet**
+>
+> **中文**：这是一个公开的验证版本（2026-12-17 起公开）。**包里 21 个设备型号到 2026-12-17 为止，没有一个在真机上验证过**——此前完成的全部检查都是软件层面的（自动化测试、真实 Home Assistant 的启动检查），没有插过一台真机。欢迎安装试用；遇到问题请到 [Issues](https://github.com/crafting-vision/sonoff-zha-integration/issues) 反馈。
+>
+> **English**: This is a public verification release (public since 2026-12-17). **As of 2026-12-17, none of the 21 device models in this package has been verified on real hardware** — every check completed so far has been software-level (automated tests, a real-Home-Assistant boot check); not a single physical device has been attached. You are welcome to install and try it; please report any problems in [Issues](https://github.com/crafting-vision/sonoff-zha-integration/issues).
 
 SONOFF's official Home Assistant ZHA support package: **one install = full SONOFF Zigbee device support** — ZHA quirks for every SONOFF Zigbee device plus the companion blueprints, before and beyond what ships in Home Assistant core.
 
+> **交接文档（中文）** — 接手验证的同事从 [`docs/handoff/README.md`](docs/handoff/README.md) 开始：环境搭建、样机清单、验证要盯的问题和当前进度。
+> Handoff / onboarding guide (Chinese) for teammates joining the verification effort: start at [`docs/handoff/README.md`](docs/handoff/README.md).
+
 - Integration domain: `sonoff_zha` (unoccupied in the HA ecosystem: not a core integration, no custom component uses it)
 - Distribution: Home Assistant Marketplace (built into HA 2026.11+, HACS custom-repository flow compatible)
-- Status: **internal demo phase** — batch 1 (sensors, 7 devices), batch 2 (switches/sockets, 5 devices) and batch 3 (valves/thermostat/sockets, 8 models) merged on top of the SNZB-02DR2 skeleton; all 17 knowledge-base device pages merged
+- Status: **public verification release** (public since 2026-12-17) — batch 1 (sensors, 7 devices), batch 2 (switches/sockets, 5 devices) and batch 3 (valves/thermostat/sockets, 8 models) merged on top of the SNZB-02DR2 skeleton; all 17 knowledge-base device pages merged; no device verified on real hardware yet
 - Quirks are also submitted upstream to [zigpy/zha-device-handlers]; this package auto-slims as upstream merges them (a bundled quirk whose device has been fully taken over upstream is removed from the package at the next release — see [Slimming as upstream merges](#slimming-as-upstream-merges))
 
-Maintained by the SONOFF CUBE team. Not published yet — all external releases pending approval.
+Maintained by the SONOFF CUBE team. Public verification release since 2026-12-17 — currently hosted under a personal GitHub account; the project's final home will be announced separately.
 
 [zigpy/zha-device-handlers]: https://github.com/zigpy/zha-device-handlers
 
@@ -46,8 +52,10 @@ installing the package adds on the device page, how to use it, prerequisites
 (firmware, switches to enable first) and how to fill the bundled blueprints —
 the "how to use after installing" parts of the official knowledge-base guides,
 with the manual installation steps removed. The companion
-`docs/acceptance/` directory holds the Chinese real-device acceptance
-checklists (what to expect on each device page, how to operate each item).
+[`docs/acceptance/`](docs/acceptance/) directory (top level of this repository,
+**not** shipped with the integration) holds the Chinese real-device acceptance
+checklists for the verification effort (what to expect on each device page, how
+to operate each item).
 
 All quirks and blueprints are vendored from the official SONOFF knowledge-base packages (per-module provenance with the source file name and sha256 in each module's docstring), reviewed as untrusted data before inclusion; the protocol semantics are the knowledge-base versions.
 
@@ -117,12 +125,17 @@ With the integration enabled, Developer Tools → Actions (`设置 → 工具 �
 
 ZHA initializes before this integration (it declares `zha` as a dependency), so on a cold HA start an already-paired device comes up **without this package's quirk**. Two shapes exist: bundled models upstream does not cover (most of them) come up bare — every quirk entity missing — and the SNZB-02DR2 comes up on the upstream quirk, without the remote-sensor entities. After HA finishes starting, the integration walks the ZHA gateway's devices: any device whose (manufacturer, model) this package registers **and** that is not yet on this package's quirk (bare, or on the replaced upstream entry) triggers a ZHA reload — **once per HA session** — which re-resolves the devices with the bundled quirks applied. The check is deliberately fail-closed (identity-based, per-model effectiveness, one reload max, no reload when it cannot help — e.g. a `custom_quirks_path` quirk that would win again) and is unit-tested without HA (`custom_components/sonoff_zha/quirk_check_logic.py`).
 
-## Installation (when published)
+## Installation
 
-1. HA 2026.11+: Settings → Add-ons & Marketplace → search "SONOFF ZHA Support" → install, or
-   HACS → ⋮ → Custom repositories → add this repository, category *Integration*.
-2. Restart Home Assistant.
-3. Settings → Devices & Services → Add Integration → **SONOFF ZHA Support** → one click, done. No options.
+Requires Home Assistant 2026.11+ (with the built-in Marketplace, formerly HACS). The package is not in the default catalog yet, so add this repository as a custom repository by link:
+
+1. Settings → Add-ons & Marketplace → ⋮ (top right) → **Custom repositories** → paste
+   `https://github.com/crafting-vision/sonoff-zha-integration` → category **Integration** → Add.
+2. "SONOFF ZHA Support" now appears in the store listing → open it → **Install** (or **Download**).
+3. Restart Home Assistant.
+4. Settings → Devices & Services → Add Integration → **SONOFF ZHA Support** → one click, done. No options.
+
+Searching "SONOFF ZHA Support" directly in the store does not find the package yet — that requires being listed in the default catalog and is planned for later. Until then, the custom-repository route above is the way in.
 
 From then on every SONOFF device the package covers works fully: pairing a covered device in ZHA applies its quirk automatically; the bundled blueprints are already in place.
 
@@ -158,10 +171,11 @@ custom_components/sonoff_zha/     the integration (HA/HACS install unit)
   quirks/sonoff_snzb02b.py        ... one module per included device
   quirks/sonoff_snzb09p.py        (each with the source file + sha256 in its docstring)
   blueprints/                     vendored automation blueprints
-  docs/devices/                   per-device usage guides (linked from the table above)
-  docs/acceptance/                per-device real-device acceptance checklists (Chinese)
+  docs/devices/                   per-device usage guides (linked from the table above; shipped with the integration)
   quirk_check_logic.py            cold-start reload decision (pure, tested)
   blueprint_logic.py              blueprint copy decision (pure, tested)
+docs/acceptance/                  per-device real-device acceptance checklists (Chinese, for the verification effort — top level, not shipped with the integration)
+docs/handoff/                     handoff / onboarding guide for the verification effort (Chinese)
 tests/                            pytest suites for all of the above
 .github/workflows/                hassfest + HACS validation CI
 hacs.json                         store metadata (min HA 2026.11.0)

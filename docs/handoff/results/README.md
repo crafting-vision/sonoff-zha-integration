@@ -6,7 +6,7 @@
    设备，单独记）。
 2. 文件名 = 型号小写，保持原样（不额外加下划线），例如：
    `snzb-02dr2.md`、`snzb-06p24.md`、`mini-zb1gsp.md`、`swv-zf2u.md`、
-   `tp-wgzba.md`——和 `custom_components/sonoff_zha/docs/acceptance/` 里
+   `tp-wgzba.md`——和仓库顶层 `docs/acceptance/` 里
    对应清单的文件名同风格。
 3. 没验过的项**不猜**；全表默认"未验证"，验一项记一项。
 4. 结论要能回溯：写清对应验收清单的哪一步、对应

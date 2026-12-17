@@ -19,7 +19,7 @@
   macOS 上 `brew install uv`，或 `curl -LsSf https://astral.sh/uv/install.sh | sh`。
   不想装 uv 就自己备好两个 Python（macOS：`brew install python@3.13 python@3.14`；
   或用 pyenv），下文每个 uv 命令都附了普通 pip 的等价命令。
-- **Git**，以及 GitHub 上这个私有仓库的访问权限（没有就找项目负责人开）。
+- **Git**。仓库是公开的（2026-12-17 起），克隆不需要权限。
 - **网络**：装依赖要从 PyPI 下载。
 
 **为什么要两套环境？** 测试要跑在两组库版本上：第一套锁死当前开发版本
@@ -37,7 +37,7 @@ git clone https://github.com/crafting-vision/sonoff-zha-integration.git
 cd sonoff-zha-integration
 ```
 
-克隆不下来（403 或没权限）→ 找项目负责人开权限。
+克隆不下来 → 先检查网络；仓库是公开的，不需要权限。
 
 ## 2. 第一套环境（固定版本的开发栈，目录 `.venv`）
 
