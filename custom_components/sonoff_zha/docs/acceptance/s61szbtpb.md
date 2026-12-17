@@ -21,11 +21,11 @@
 
 ## 与 Z2M 的已知差异（第一版不改）
 
-Owner 2026-12-15 决定：**第一版完全复用知识库原脚本**。以下与 Z2M（release 26.89.0）的分歧保持原样，真机逐条试出"哪边是对的"后**记回本节**（作为接手后迭代的依据）。行号证据见审计报告（chat-scratch `fb632bda217270f51fe9fcf801177c5c/z2m-audit-details.md`）。
+Owner 2026-12-15 决定：**第一版完全复用知识库原脚本**。以下与 Z2M（release 26.89.0）的分歧保持原样，真机逐条试出"哪边是对的"后，结果记到 `docs/handoff/results/` 下对应设备的文件（作为接手后迭代的依据）。完整差异清单见仓库里的 `docs/handoff/known-issues.md`。
 
 | # | 差异 | 真机怎么判 | 判了记哪 |
 | --- | --- | --- | --- |
-| 1 | 阈值使能开关呈现：同 BASIC-ZB1GSP（Z2M 暴露三个使能，sonoff.ts 11830-11900；包只暴露电压使能，其余强制写 1） | 同 BASIC 做法 | 本表第 1 行 |
+| 1 | 阈值使能开关呈现：同 BASIC-ZB1GSP（Z2M 暴露三个使能，sonoff.ts 11830-11900；包只暴露电压使能，其余强制写 1） | 同 BASIC 做法 | `docs/handoff/results/` 对应设备文件 |
 | 2 | Z2M 有、包没有的功能：`energy_yesterday`、`outlet_control_protect`、readRecord | 不阻塞验收 | — |
 
 ## 需真机确认的点

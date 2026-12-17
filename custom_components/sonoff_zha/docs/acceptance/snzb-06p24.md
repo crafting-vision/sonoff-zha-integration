@@ -24,13 +24,13 @@ ZHA 标准实体：占用（presence）、光照、电量传感器（默认的�
 
 ## 与 Z2M 的已知差异（第一版不改）
 
-Owner 2026-12-15 决定：**第一版完全复用知识库原脚本**。以下与 Z2M（release 26.89.0）的分歧保持原样，真机逐条试出"哪边是对的"后**记回本节**（作为接手后迭代的依据）。行号证据见审计报告（chat-scratch `fb632bda217270f51fe9fcf801177c5c/z2m-audit-details.md`）。
+Owner 2026-12-15 决定：**第一版完全复用知识库原脚本**。以下与 Z2M（release 26.89.0）的分歧保持原样，真机逐条试出"哪边是对的"后，结果记到 `docs/handoff/results/` 下对应设备的文件（作为接手后迭代的依据）。完整差异清单见仓库里的 `docs/handoff/known-issues.md`。
 
 | # | 差异 | 真机怎么判 | 判了记哪 |
 | --- | --- | --- | --- |
-| 1 | 占用超时上限：包 43199 秒（原件），Z2M 65535（sonoff.ts 10995-11000）；下限 15 一致 | 试一个 >43199 的值：接受 = 可放宽；拒绝 = 原样够用 | 本表第 1 行 |
-| 2 | **空间学习命令 0x04 厂商码**：包带 0x1286（原件），Z2M 裸发（1682-1700）；载荷两侧逐字节一致（[0x00, 毫秒时间戳 u64 LE]） | 按 Start spatial learning：状态进 COUNTDOWN = 带码可行；无反应 → 裸发重试 | 本表第 2 行 |
-| 3 | 学习状态词汇：包 IDLE/START/COUNTDOWN/TIMEOUT（含 60 秒 watchdog），Z2M Clear/Learning/Failed（来源相同、词汇不同） | 真机看实际上报走到哪个词 | 本表第 3 行 |
+| 1 | 占用超时上限：包 43199 秒（原件），Z2M 65535（sonoff.ts 10995-11000）；下限 15 一致 | 试一个 >43199 的值：接受 = 可放宽；拒绝 = 原样够用 | `docs/handoff/results/` 对应设备文件 |
+| 2 | **空间学习命令 0x04 厂商码**：包带 0x1286（原件），Z2M 裸发（1682-1700）；载荷两侧逐字节一致（[0x00, 毫秒时间戳 u64 LE]） | 按 Start spatial learning：状态进 COUNTDOWN = 带码可行；无反应 → 裸发重试 | `docs/handoff/results/` 对应设备文件 |
+| 3 | 学习状态词汇：包 IDLE/START/COUNTDOWN/TIMEOUT（含 60 秒 watchdog），Z2M Clear/Learning/Failed（来源相同、词汇不同） | 真机看实际上报走到哪个词 | `docs/handoff/results/` 对应设备文件 |
 
 ## 需真机确认的点
 
