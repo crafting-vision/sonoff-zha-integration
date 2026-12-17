@@ -10,6 +10,10 @@ permissions:
 
 jobs:
   validate:
+    # The HACS action can only validate public repositories; while this
+    # repository is private it fails every run, so skip it and resume
+    # automatically once the repository is made public.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
