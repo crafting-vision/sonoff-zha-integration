@@ -6,6 +6,10 @@
 >
 > **English**: This is a public verification release (public since 2026-12-17). **As of 2026-12-17, none of the 21 device models in this package has been verified on real hardware** — every check completed so far has been software-level (automated tests, a real-Home-Assistant boot check); not a single physical device has been attached. You are welcome to install and try it; please report any problems in [Issues](https://github.com/crafting-vision/sonoff-zha-integration/issues).
 
+> **许可证**：现阶段不授予任何开源许可证，保留所有权利。仓库公开只是为了方便测试者安装和反馈，不代表允许复用、转发或修改这些代码。
+>
+> **License**: no open-source license is granted at this stage — all rights are reserved. The repository is public so that testers can install it and report problems; that is not permission to reuse, redistribute, or modify the code.
+
 SONOFF's official Home Assistant ZHA support package: **one install = full SONOFF Zigbee device support** — ZHA quirks for every SONOFF Zigbee device plus the companion blueprints, before and beyond what ships in Home Assistant core.
 
 > **交接文档（中文）** — 接手验证的同事从 [`docs/handoff/README.md`](docs/handoff/README.md) 开始：环境搭建、样机清单、验证要盯的问题和当前进度。
