@@ -175,6 +175,7 @@ custom_components/sonoff_zha/     the integration (HA/HACS install unit)
   quirks/sonoff_snzb02b.py        ... one module per included device
   quirks/sonoff_snzb09p.py        (each with the source file + sha256 in its docstring)
   blueprints/                     vendored automation blueprints
+  brand/icon.png                  brand icon (placeholder — temporary, not official artwork, may be replaced)
   docs/devices/                   per-device usage guides (linked from the table above; shipped with the integration)
   quirk_check_logic.py            cold-start reload decision (pure, tested)
   blueprint_logic.py              blueprint copy decision (pure, tested)
