@@ -14,6 +14,17 @@ venv/
 .hass-demo/
 .hass-boot.log
 
+# A local Home Assistant acceptance instance (docs/handoff/setup.md §5.1 says to
+# keep it OUTSIDE the repository). Safety net in case one is created inside
+# anyway: its config directory holds a database, logs and locally generated
+# secrets, none of which belong in git.
+sonoff-zha-acceptance/
+.storage/
+.HA_VERSION
+.ha_run.lock
+home-assistant*.log*
+home-assistant_v2.db*
+
 # macOS
 .DS_Store
 

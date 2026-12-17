@@ -1,5 +1,8 @@
 # SONOFF ZHA Support
 
+> **交接文档（中文）** — 接手验证的同事从 [`docs/handoff/README.md`](docs/handoff/README.md) 开始：环境搭建、样机清单、验证要盯的问题和当前进度。
+> Handoff / onboarding guide (Chinese) for teammates joining the verification effort: start at [`docs/handoff/README.md`](docs/handoff/README.md).
+
 SONOFF's official Home Assistant ZHA support package: **one install = full SONOFF Zigbee device support** — ZHA quirks for every SONOFF Zigbee device plus the companion blueprints, before and beyond what ships in Home Assistant core.
 
 - Integration domain: `sonoff_zha` (unoccupied in the HA ecosystem: not a core integration, no custom component uses it)
