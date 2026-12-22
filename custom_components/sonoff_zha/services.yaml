@@ -7,5 +7,6 @@ list_bundled_devices:
     Returns every SONOFF Zigbee device model this package currently supports
     — one install = full support. Each row carries the model, display name,
     quirk module, knowledge-base source file, bundled blueprints, upstream
-    coverage note, live registration state and the real-device verification
-    label.
+    coverage note, the real-device verification label, the path of the
+    per-device usage guide (relative to the custom_components/sonoff_zha
+    directory) and the live registration state.
