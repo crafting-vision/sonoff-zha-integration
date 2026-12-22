@@ -4,6 +4,7 @@
   "categories": ["sensors", "plugs_switches", "garden_plants"],
   "codeowners": ["@SONOFF"],
   "config_flow": true,
+  "connectivity": ["zigbee"],
   "dependencies": ["zha"],
   "documentation": "https://github.com/crafting-vision/sonoff-zha-integration#readme",
   "iot_class": "local_push",

@@ -184,6 +184,7 @@ custom_components/sonoff_zha/     the integration (what the Marketplace installs
   brand/                          brand icon (placeholder — temporary, not official artwork, may be replaced):
                                   icon.png 256×256 and its icon@2x.png 512×512 high-resolution version
   manifest.json                   integration metadata, including the Marketplace categories (sensors, plugs_switches, garden_plants)
+                                  and connectivity (zigbee)
   docs/devices/                   per-device usage guides (linked from the table above; shipped with the integration)
   quirk_check_logic.py            cold-start reload decision (pure, tested)
   blueprint_logic.py              blueprint copy decision (pure, tested)
