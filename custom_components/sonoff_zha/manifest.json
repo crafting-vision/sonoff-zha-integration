@@ -1,6 +1,7 @@
 {
   "domain": "sonoff_zha",
   "name": "SONOFF ZHA Support",
+  "categories": ["sensors", "plugs_switches", "garden_plants"],
   "codeowners": ["@SONOFF"],
   "config_flow": true,
   "dependencies": ["zha"],
