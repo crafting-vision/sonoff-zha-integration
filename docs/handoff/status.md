@@ -80,7 +80,7 @@
 远程仓库，跑不到）：
 
 - **Hassfest**（HA 官方的集成元数据检查）：第一次运行**失败**，查的是我们自己
-  写的服务描述文件——`services.yaml`、`strings.json`、`translations/en.json`
+  写的服务描述文件——`services.yaml`、`translations/en.json`
   里多写了一个 `response:` 段（响应式服务的返回结构不由描述文件声明，HA 从
   Python 注册代码里取；2026-12-17 已把这几处改合规，服务的实际行为和返回内容
   没有变，动作照旧返回 24 个型号）。修复后的那次推送 GitHub 实跑**通过**。

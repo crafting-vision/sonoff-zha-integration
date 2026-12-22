@@ -306,7 +306,7 @@ nohup <仓库目录>/.venv-ha/bin/hass --config /路径自选/sonoff-zha-accepta
   HA 的约束文件也不锁 zigpy，zigpy 就被顶到当时的最新版。测试在 zigpy 新旧
   两个版本上都能跑（本轮已验证），所以不用重建环境，核对版本时别被吓到。
 - **改了服务描述文件后**（`custom_components/sonoff_zha/` 下的 `services.yaml`、
-  `strings.json`、`translations/*.json`）：两套测试不会碰它们（测试不启动 HA），
+  `translations/*.json`）：两套测试不会碰它们（测试不启动 HA），
   但 GitHub 上的 hassfest 检查会。本地先跑同款检查：
 
   ```sh
