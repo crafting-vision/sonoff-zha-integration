@@ -77,6 +77,7 @@ HA 包里 zha 组件的 `manifest.json` 里。装完 homeassistant 后用下面�
   print(' '.join(json.load(open(pathlib.Path(homeassistant.__file__).parent \
   / 'components' / 'zha' / 'manifest.json'))['requirements']))"
 # 2026.11.3 时输出：zha==2.4.3 zha-quirks==2.4.1
+# 2026.12.3 时输出：zha==2.5.2 zha-quirks==2.5.1（2026-12-22 实测；Python 要求不变，仍是 ≥ 3.14.2）
 ```
 
 把查出来的装进去（zha 会按它自己的锁定带出 zigpy，2026.11.3 下是 zigpy 2.4.1）：
@@ -112,7 +113,9 @@ python3.14 -m venv .venv-ha
 .venv/bin/ruff check .     # 代码检查（ruff 只装在第一套里）
 ```
 
-两套都应该 362 个测试全绿，ruff 输出 "All checks passed!"。测试不启动 HA、
+两套都应该 362 个测试全绿，ruff 输出 "All checks passed!"。（2026-12-22 另外照第 3 节
+的命令建过第三套——HA 2026.12.3 锁定的版本——同样 362 个全绿；第三套是可选的，
+不建不影响下面的流程。）测试不启动 HA、
 不需要 Zigbee 硬件，但用的是真实的 zha / zha-quirks / zigpy 机制：把包里每个
 适配脚本注册进真实的适配库，用合成设备（伪造的设备数据，不是真机抓包）解析到
 它们，并核对发往设备的字节和知识库原件一致。全绿说明：注册、实体生成、字节
@@ -176,7 +179,38 @@ EOF
 ```
 
 如果 `.storage/http` 已经存在（起过一次）：核对它的 `stable` 段里 `server_host`
-是不是 `["127.0.0.1"]`、`pending` 是不是 `null`；改完要重启才生效。
+是不是 `["127.0.0.1"]`、`pending` 是不是 `null`；改完要重启才生效。（HA 2026.12
+第一次读到上面这种 3.1 格式的文件时，会自己把它改写成 `"minor_version": 2`，多出
+一项 `"ssl_peer_certificate_remote": false`；监听地址不变，属正常。）
+
+**启动之前，先用 JSON 解析器校验这个文件。** 任何一个解析器都行，比如：
+
+```sh
+python3 -m json.tool .storage/http      # 或 <仓库目录>/.venv-ha/bin/python -m json.tool .storage/http
+```
+
+能原样打印出来就是合法的；报错就是写坏了，先改好再往下走。同时核对打印出来的
+`server_host` 是 `["127.0.0.1"]`、`pending` 是 `null`。
+
+**为什么必须校验**：这个文件坏掉时，HA **不会停下来报错**，而是把它改名成
+`http.corrupt.<时间>` 存档，然后按默认网络配置继续启动——默认配置监听**全部
+网卡**，局域网里的其他设备都能访问你的 HA。HA 会在日志里打一条 ERROR（`Unrecoverable
+error decoding storage http …`），但不会因此停下；它还会按默认配置（不含
+`server_host`）**重新生成一份 `.storage/http`**，所以下次启动照样监听全部地址。
+2026-12-22 出过一次：文件是手工抄的，抄漏了最后一个 `}`，那个临时实例就这样在
+全部网卡上监听了大约 2 分钟。
+
+**启动之后马上核对监听地址**（端口一打开就查，不要等）：
+
+```sh
+lsof -nP -iTCP:8123 -sTCP:LISTEN
+```
+
+必须看到 `127.0.0.1:8123 (LISTEN)`。如果看到的是 `*:8123`，说明 HA 正在监听全部
+地址——**立刻停掉它**（命令见 5.5 的"停止"），回到上面按那段内容**重写**
+`.storage/http`（直接覆盖 HA 重新生成的那份；`.storage/` 里多出来的
+`http.corrupt.*` 就是写坏的原件，拿它和上面那段对比能看出错在哪），重新校验通过
+后再启动。
 
 万一走了 YAML 的路（比如把 `.storage/` 整个删了重来）：启动后 **5 分钟内**打开
 http://127.0.0.1:8123 登录，进 设置 → 系统 → 网络 点确认；或者按上面的方法
@@ -222,6 +256,9 @@ nohup <仓库目录>/.venv-ha/bin/hass --config /路径自选/sonoff-zha-accepta
 ```sh
 pkill -f "hass --config /路径自选/sonoff-zha-acceptance"
 ```
+
+每次启动之后的第一件事：按 5.2 核对监听地址（`lsof -nP -iTCP:8123 -sTCP:LISTEN`
+必须看到 `127.0.0.1:8123`）。
 
 ### 5.6 首次进入（onboarding，一次就好）
 
@@ -298,6 +335,11 @@ nohup <仓库目录>/.venv-ha/bin/hass --config /路径自选/sonoff-zha-accepta
 - **Home Assistant 的配置目录不要放进仓库**（见 5.1 的原因）。
 - **`http:` YAML 的 5 分钟坑**（见 5.2）——这是最隐蔽的一个，出问题的样子是
   "HA 起来 5 分钟整就死，nohup 后台没人拉它"。
+- **`.storage/http` 写坏了，HA 不会停，而是直接监听全部地址**（见 5.2）——这是
+  后果最重的一个：HA 只把这个坏文件改名存档（日志里一条 ERROR：`Unrecoverable
+  error decoding storage http … The corrupt file has been saved as …`，界面的
+  Repairs 里一条 CRITICAL 修复项），再按默认配置重新生成一份，然后照常启动。
+  所以写完必须先用 JSON 解析器校验，启动后马上用 `lsof` 核对监听地址。
 - **测试要两套都跑**，只跑一套不算数：用户实际用的 HA 随附的是第二套那组版本。
 - **在 `.venv-ha` 里启动过一次 Home Assistant 之后，它的 zigpy 版本会变**（2026-12-17
   实测：2.4.1 → 2.5.2），不是你装错了。原因：HA 启动时逐个安装缺的组件依赖、
