@@ -16,7 +16,7 @@ SONOFF's official Home Assistant ZHA support package: **one install = full SONOF
 > Handoff / onboarding guide (Chinese) for teammates joining the verification effort: start at [`docs/handoff/README.md`](docs/handoff/README.md).
 
 - Integration domain: `sonoff_zha` (unoccupied in the HA ecosystem: not a core integration, no custom component uses it)
-- Distribution: Home Assistant Marketplace (built into HA 2026.11+, HACS custom-repository flow compatible)
+- Distribution: Home Assistant Marketplace (built into Home Assistant since 2026.11, where it replaced HACS; it reads the same repository format and `hacs.json`) — not in the default catalog yet, add this repository by link
 - Status: **public verification release** (public since 2026-12-17) — batch 1 (sensors, 7 devices), batch 2 (switches/sockets, 5 devices) and batch 3 (valves/thermostat/sockets, 8 models) merged on top of the SNZB-02DR2 skeleton; all 17 knowledge-base device pages merged; no device verified on real hardware yet
 - Quirks are also submitted upstream to [zigpy/zha-device-handlers]; this package auto-slims as upstream merges them (a bundled quirk whose device has been fully taken over upstream is removed from the package at the next release — see [Slimming as upstream merges](#slimming-as-upstream-merges))
 
@@ -131,15 +131,21 @@ ZHA initializes before this integration (it declares `zha` as a dependency), so 
 
 ## Installation
 
-Requires Home Assistant 2026.11+ (with the built-in Marketplace, formerly HACS). The package is not in the default catalog yet, so add this repository as a custom repository by link:
+Requires Home Assistant 2026.11 or newer. Since 2026.11 the store is the **Marketplace**, built into Home Assistant under Settings → Marketplace. It replaced HACS: existing HACS installations migrate automatically on the first start after the update, and the HACS installer stops at 2026.11 — there is nothing to install separately.
 
-1. Settings → Add-ons & Marketplace → ⋮ (top right) → **Custom repositories** → paste
-   `https://github.com/crafting-vision/sonoff-zha-integration` → category **Integration** → Add.
-2. "SONOFF ZHA Support" now appears in the store listing → open it → **Install** (or **Download**).
-3. Restart Home Assistant.
-4. Settings → Devices & Services → Add Integration → **SONOFF ZHA Support** → one click, done. No options.
+The package is not in the default catalog yet, so add this repository as a custom repository by link:
 
-Searching "SONOFF ZHA Support" directly in the store does not find the package yet — that requires being listed in the default catalog and is planned for later. Until then, the custom-repository route above is the way in.
+1. Settings → Marketplace → **Add from link** (upper right) → enter `https://github.com/crafting-vision/sonoff-zha-integration` → **Add**.
+2. The first time, Home Assistant asks you to connect GitHub. You sign in with GitHub's device code and never type your GitHub password into Home Assistant. The connection can only read public information, cannot read private repositories, and can be revoked at any time in your GitHub settings (Applications → Authorized OAuth Apps).
+3. Open the **SONOFF ZHA Support** repository page → **Install**.
+4. When Home Assistant can load the integration immediately, its setup page opens right after the installation (per Home Assistant's publishing guide, an integration with a config flow — as this one — loads right away on a first install). When a restart is needed first, a repair under Settings → System > Repairs tells you so and can restart Home Assistant for you.
+5. Settings → Devices & Services → Add Integration → **SONOFF ZHA Support** → one click, done. No options.
+
+- **Updating:** every installed repository has an update entity, and a new version shows up under Settings → Updates. **Restart Home Assistant after an update** for it to take effect — a repair reminds you and can do the restart.
+- **Mainland China:** downloads come from GitHub by default. If GitHub is unreachable, you can switch to the relay run by the Home Assistant China community: Settings → Marketplace → ⋮ (upper right) → **Download source**. Home Assistant's own warning applies: with a relay, everything you download passes through whoever runs the relay.
+- **Versions:** this repository has no published release yet, so the Marketplace installs and updates the latest commit of the default branch, and the version you see is a commit hash.
+
+Searching "SONOFF ZHA Support" directly in the store does not find the package yet — that requires being listed in the default catalog and is planned for later. Until then, the custom-repository route above is the way in. That route has not yet been walked through end to end for this repository on a real installation (see the handoff status, `docs/handoff/status.md`); what has been verified is the integration itself running on real Home Assistant 2026.11.3 and 2026.12.3 with the files copied in by hand.
 
 From then on every SONOFF device the package covers works fully: pairing a covered device in ZHA applies its quirk automatically; the bundled blueprints are already in place.
 
@@ -152,9 +158,9 @@ pytest -q            # quirk registration, cold-start logic, blueprint logic
 ruff check .          # lint
 ```
 
-The tests run against the real `zigpy` / `zha` / `zha-quirks` machinery (the same versions HA ships), registering every bundled quirk into the real quirk registry and resolving synthetic devices onto it — no Home Assistant and no radio required. The suite runs on two stacks: the pinned dev stack and HA 2026.11.3's own shipped `zha`/`zha-quirks` versions.
+The tests run against the real `zigpy` / `zha` / `zha-quirks` machinery (the same versions HA ships), registering every bundled quirk into the real quirk registry and resolving synthetic devices onto it — no Home Assistant and no radio required. The suite runs on three stacks: the pinned dev stack, and the `zha`/`zha-quirks` versions that Home Assistant 2026.11.3 and 2026.12.3 each ship (362 tests on each). Besides the tests, the integration was booted on real Home Assistant 2026.11.3 and 2026.12.3 (see `docs/handoff/status.md`).
 
-CI (`.github/workflows/`): **hassfest** validates the custom component metadata; **HACS validation** validates the repository structure for the store. Both are the mechanical conditions for the official store catalogs.
+CI (`.github/workflows/`): **hassfest** validates the custom component metadata; **HACS validation** (the `hacs/action` check — the validation tool kept its HACS name and is what the Marketplace's catalog requires) validates the repository structure for the store. Both are the mechanical conditions for the official store catalogs.
 
 ### Replacing a bundled quirk with the upstream one (slimming)
 
@@ -170,12 +176,14 @@ Nothing else changes: the cold-start check reads the bundled-module table dynami
 ## Repository layout
 
 ```
-custom_components/sonoff_zha/     the integration (HA/HACS install unit)
+custom_components/sonoff_zha/     the integration (what the Marketplace installs into <config>/custom_components/)
   quirks/sonoff_snzb02dr2.py      SNZB-02DR2 quirk (vendored, reviewed)
   quirks/sonoff_snzb02b.py        ... one module per included device
   quirks/sonoff_snzb09p.py        (each with the source file + sha256 in its docstring)
   blueprints/                     vendored automation blueprints
-  brand/icon.png                  brand icon (placeholder — temporary, not official artwork, may be replaced)
+  brand/                          brand icon (placeholder — temporary, not official artwork, may be replaced):
+                                  icon.png 256×256 and its icon@2x.png 512×512 high-resolution version
+  manifest.json                   integration metadata, including the Marketplace categories (sensors, plugs_switches, garden_plants)
   docs/devices/                   per-device usage guides (linked from the table above; shipped with the integration)
   quirk_check_logic.py            cold-start reload decision (pure, tested)
   blueprint_logic.py              blueprint copy decision (pure, tested)
@@ -183,7 +191,8 @@ docs/acceptance/                  per-device real-device acceptance checklists (
 docs/handoff/                     handoff / onboarding guide for the verification effort (Chinese)
 tests/                            pytest suites for all of the above
 .github/workflows/                hassfest + HACS validation CI
-hacs.json                         store metadata (min HA 2026.11.0)
+hacs.json                         repository metadata read by the Marketplace: display name and the minimum Home Assistant
+                                  version (2026.11.0; the Marketplace enforces it only once the repository publishes releases)
 ```
 
 [help.sonoff.tech/docs/SNZB02DR2]: https://help.sonoff.tech/docs/SNZB02DR2
