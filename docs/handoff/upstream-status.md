@@ -60,7 +60,12 @@ gh）。
   SNZB-04PR2）、#5155 和 #5186（MINI-ZB1 三个型号）、#5110 和 #5378（Hydro DUO 五个
   型号）、#5114 和 #5258（Hydro ONE、Hydro ONE Lite）。
 - **Hydro ONE Lite**：脚本文件头把 Hydro ONE 和 ONE Lite 四个型号统一写成
-  #4927/#5114/#5258。本表按型号分开：ONE Lite 只有 #5114、#5258。
+  #4927/#5114/#5258。本表按型号分开：ONE Lite 一栏记的是 #5114、#5258。
+- **SWV-ZNE、SWV-ZNU**：#5110（Hydro DUO 的 PR）的改动里也登记了这两个型号。本包里
+  它们走的是 Hydro ONE Lite 的单通道入口（`sonoff_hydro_one`，只管浇水时长），不在
+  双通道的 `sonoff_hydro_duo` 里（裁定写在 `sonoff_hydro_duo.py` 的文件头，测试里有
+  断言）。瘦身核对到这两个型号时，上游版和我们版的实体多半不一致，要单独处理
+  （见下面第 2、4 步）。
 - **和代码的关系**：`custom_components/sonoff_zha/device_catalog.py` 里每个型号的
   `upstream_status` 和本表是同一件事，改了一边就要改另一边。测试会检查：目录里出现的
   PR 编号，本文件里必须有。各适配脚本文件头的说明是并入当时的记录（2026-12-08
@@ -81,5 +86,8 @@ gh）。
 - 第 1 步的"发版带上它"：PR 合入不等于用户已经能用，要等某个 Home Assistant 版本
   锁定的适配脚本库（zha-quirks）包含这个 PR。查某个 Home Assistant 版本锁定的是哪个
   zha-quirks 版本，命令见 [setup.md](setup.md) 第 3 节。
-- 第 3 步的最低版本：仓库目前没有发布过 Release，商店要等有了 Release 才按这个最低
-  版本拦人（见仓库顶层 README 的 Repository layout 一节）。
+- 第 3 步的最低版本：仓库从 2026-12-23 起在 GitHub 上发布 Release（已有 0.3.0、
+  0.3.1），商店按 `hacs.json` 里的最低版本拦人，现在是 2026.11.0（见仓库顶层 README
+  的 Repository layout 一节）。商店安装和更新的是最新的 Release，读的也是这个
+  Release 里的 `hacs.json`，所以主干上提高的最低版本，要随下一个 Release 发出去才
+  生效（2026-12-23 按 Home Assistant 2026.11.3 自带的 Marketplace 代码核对的）。

@@ -151,7 +151,7 @@ The package is not in the default catalog yet, so add this repository as a custo
 
 - **Updating:** every installed repository has an update entity, and a new version shows up under Settings → Updates. **Restart Home Assistant after an update** for it to take effect — a repair reminds you and can do the restart.
 - **Mainland China:** downloads come from GitHub by default. If GitHub is unreachable, you can switch to the relay run by the Home Assistant China community: Settings → Marketplace → ⋮ (upper right) → **Download source**. Home Assistant's own warning applies: with a relay, everything you download passes through whoever runs the relay.
-- **Versions:** this repository has no published release yet, so the Marketplace installs and updates the latest commit of the default branch, and the version you see is a commit hash.
+- **Versions:** this repository publishes its releases on GitHub. The Marketplace installs and updates the latest Release (0.3.1 as of 2026-12-23); changes that arrive on the default branch reach users only with the next Release.
 
 Searching "SONOFF ZHA Support" directly in the store does not find the package yet — that requires being listed in the default catalog and is planned for later. Until then, the custom-repository route above is the way in. That route has not yet been walked through end to end for this repository on a real installation (see the handoff status, `docs/handoff/status.md`); what has been verified is the integration itself running on real Home Assistant 2026.11.3 and 2026.12.3 with the files copied in by hand.
 
@@ -201,7 +201,7 @@ docs/handoff/                     handoff / onboarding guide for the verificatio
 tests/                            pytest suites for all of the above
 .github/workflows/                hassfest + HACS validation CI
 hacs.json                         repository metadata read by the Marketplace: display name and the minimum Home Assistant
-                                  version (2026.11.0; the Marketplace enforces it only once the repository publishes releases)
+                                  version (2026.11.0; the Marketplace enforces it, since the repository publishes Releases)
 ```
 
 [help.sonoff.tech/docs/SNZB02DR2]: https://help.sonoff.tech/docs/SNZB02DR2
