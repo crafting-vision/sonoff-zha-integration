@@ -9,6 +9,17 @@ water-unit setting. The valve channels themselves are the standard on/off
 switch entities (channel 1 / channel 2); everything below is what the quirk
 adds.
 
+## Model numbers
+
+Five model IDs lead to this one quirk: a unit reporting any of them gets
+everything described on this page.
+
+| Model ID | Where it comes from |
+| --- | --- |
+| `SWV-ZF2E`, `SWV-ZF2U` | The two model IDs on the official knowledge-base page of this valve |
+| `SWV-ZF2` | The model ID the Zigbee2MQTT project lists for this valve |
+| `SWV-ZN2E`, `SWV-ZN2U` | Further model names the official knowledge-base script lists for this valve; no unit reporting either has been confirmed yet |
+
 ## What you get after installing the package
 
 ### Global

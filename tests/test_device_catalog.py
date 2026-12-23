@@ -6,17 +6,26 @@ standalone (the service registration itself needs Home Assistant; the
 data and the response builder deliberately do not). The assertions lock:
 
 - the catalog's shape: 24 models, unique, in the README's device-table
-  order, every row carrying the full field set with the uniform
-  "未验证 / not verified" verification label;
+  order, every row carrying the internal bookkeeping (quirk module,
+  knowledge-base source, upstream note);
 - the blueprint rows: exactly the three bundled blueprint files on the
   two models that ship them, none on the others;
 - catalog <-> registry consistency: the catalog's models are exactly the
   models the quirk package registers (both directions — nothing in the
   catalog is stale, nothing registered is missing), and in the response
   every model reports ``registered`` live-true;
-- the response envelope: count matches, field order, manufacturer;
-- the usage-guide paths: every row's ``documentation`` points at an
-  existing file under ``docs/devices/``, one guide per device page;
+- the response: count matches, field order, manufacturer, and ONLY the
+  user-facing fields — the internal bookkeeping never leaves the catalog
+  — with a plain product name, one per product;
+- the internal record stays complete: each row's source package, source
+  file and upstream PR numbers are backed by its quirk module's docstring
+  (the canonical provenance);
+- the usage guides: every row's ``documentation`` points at an existing
+  file under ``docs/devices/``, one guide per device page, and the
+  response carries it as a full link to that file;
+- real-hardware verification is recorded per model: the response mirrors
+  the ``REAL_DEVICE_VERIFIED_MODELS`` registry, so listing one model is
+  a one-line edit that changes its row label and the summary line;
 - fail-closed: a quirk module whose effectiveness check raises reports
   ``registered`` false without breaking the response.
 """
@@ -32,6 +41,12 @@ import types
 import pytest
 
 _PACKAGE_DIR = pathlib.Path(__file__).parents[1] / "custom_components/sonoff_zha"
+_REPO_ROOT = pathlib.Path(__file__).parents[1]
+
+#: The link every response row carries: the usage guide's path in this
+#: repository, on the ``main`` branch of the project's public repository.
+_GUIDE_LINK_BASE = "https://github.com/crafting-vision/sonoff-zha-integration/blob/main/"
+_GUIDE_LINK_DIR = _GUIDE_LINK_BASE + "custom_components/sonoff_zha/"
 
 
 def _load_standalone(name: str, path: pathlib.Path):
@@ -113,7 +128,7 @@ def test_catalog_covers_24_unique_models_in_readme_order():
     assert models[-2:] == ("TP-WGZBA", "S61SZBTPB")
 
 
-def test_every_row_carries_the_full_field_set():
+def test_every_row_carries_the_internal_bookkeeping():
     catalog = _catalog()
 
     for device in catalog.BUNDLED_DEVICES:
@@ -123,7 +138,6 @@ def test_every_row_carries_the_full_field_set():
         assert device.source_file
         assert device.source_package
         assert device.upstream_status
-        assert device.real_device_verification == "未验证 / not verified"
         # The upstream note is bilingual and mentions an upstream PR
         # where actionable.
         assert "/" in device.upstream_status
@@ -192,58 +206,97 @@ def test_response_reports_every_model_registered_true(index):
 # --------------------------------------------------------------------------- #
 
 
-def test_response_envelope_shape():
+def test_response_shows_only_what_a_user_can_act_on():
     catalog = _catalog()
     quirks = _quirks_package()
 
     response = catalog.bundled_devices_response(quirks)
 
     assert response["count"] == 24
-    assert response["real_device_verification"] == "未验证 / not verified"
     assert len(response["devices"]) == 24
     assert [d["model"] for d in response["devices"]] == list(
         catalog.catalog_models()
     )
+    internal = {"quirk_module", "source_file", "source_package", "upstream_status"}
     for row in response["devices"]:
+        # exactly the user-facing fields, in the documented order ...
         assert tuple(row) == catalog.DEVICE_FIELDS
+        # ... spelled out here, so a field cannot quietly be added back
+        assert set(row) == {
+            "model",
+            "manufacturer",
+            "name",
+            "blueprints",
+            "real_device_verification",
+            "documentation",
+            "registered",
+        }
+        assert internal.isdisjoint(row), row["model"]
         assert row["manufacturer"] == "SONOFF"
         assert isinstance(row["blueprints"], list)
-        assert row["upstream_status"]
-        assert row["real_device_verification"] == "未验证 / not verified"
+
+    # The name is the product — the same for every model ID of one
+    # product, never a note on where a model string comes from ("— the
+    # Zigbee2MQTT modelID", "— knowledge-base claim").
+    names = {d["model"]: d["name"] for d in response["devices"]}
+    assert {
+        names[model]
+        for model in ("SWV-ZF2E", "SWV-ZF2U", "SWV-ZF2", "SWV-ZN2E", "SWV-ZN2U")
+    } == {"Water valve (dual channel, Hydro DUO)"}
+    assert {names[m] for m in ("SWV-ZFU", "SWV-ZFE")} == {
+        "Water valve (Hydro ONE, flow meter)"
+    }
+    assert {names[m] for m in ("SWV-ZNU", "SWV-ZNE")} == {
+        "Water valve (Hydro ONE Lite)"
+    }
+    for name in names.values():
+        assert not re.search(r"—|modelID|claim|Z2M", name), name
 
 
-def test_response_sources_are_the_knowledge_base_files():
+def test_internal_record_is_complete_and_backed_by_the_quirk_docstrings():
     catalog = _catalog()
     quirks = _quirks_package()
 
-    response = catalog.bundled_devices_response(quirks)
-    by_model = {d["model"]: d for d in response["devices"]}
+    by_model = {d.model: d for d in catalog.BUNDLED_DEVICES}
 
-    assert by_model["SNZB-02DR2"]["source_file"] == "snzb02dr2.py"
-    assert by_model["SNZB-02DR2"]["source_package"] == "SNZB-02DR2_HA_ConfigFiles.zip"
-    assert by_model["MINI-ZB1GS"]["source_file"] == "mini-zb1 family (4).py"
-    assert by_model["SWV-ZF2U"]["source_file"] == "Hydro DUO ZHA script.py"
-    assert by_model["SWV-ZNU"]["source_file"] == "Hydro One ZHA script.py"
-    assert by_model["TP-WGZBA"]["source_file"] == "tp_wgzba.py"
-    assert by_model["S61SZBTPB"]["source_file"] == "S61SZBTPB.py"
+    # The knowledge-base files, as the catalog records them (internal:
+    # the response no longer carries them).
+    assert by_model["SNZB-02DR2"].source_file == "snzb02dr2.py"
+    assert by_model["SNZB-02DR2"].source_package == "SNZB-02DR2_HA_ConfigFiles.zip"
+    assert by_model["MINI-ZB1GS"].source_file == "mini-zb1 family (4).py"
+    assert by_model["SWV-ZF2U"].source_file == "Hydro DUO ZHA script.py"
+    assert by_model["SWV-ZNU"].source_file == "Hydro One ZHA script.py"
+    assert by_model["TP-WGZBA"].source_file == "tp_wgzba.py"
+    assert by_model["S61SZBTPB"].source_file == "S61SZBTPB.py"
 
-
-# --------------------------------------------------------------------------- #
-# Usage-guide paths (docs/devices/)
-# --------------------------------------------------------------------------- #
-
-
-def test_every_row_points_at_a_real_usage_guide():
-    catalog = _catalog()
-
+    # Every row's record is backed by its quirk module's docstring — the
+    # canonical provenance (page, package, file, sha256 sums) and the
+    # canonical upstream note.
     for device in catalog.BUNDLED_DEVICES:
-        assert device.documentation.startswith("docs/devices/"), device.model
-        assert (_PACKAGE_DIR / device.documentation).is_file(), device.documentation
+        docstring = getattr(quirks, device.quirk_module).__doc__
+        # the package (a direct attachment is its own package)
+        package = device.source_package
+        needle = package if package.endswith(".zip") else device.source_file
+        assert f'"{needle}"' in docstring, device.model
+        assert device.source_file in docstring, device.model
+        # the upstream PR numbers the catalog lists
+        for pr_number in re.findall(r"#\d+", device.upstream_status):
+            assert pr_number in docstring, (device.model, pr_number)
+
+
+# --------------------------------------------------------------------------- #
+# Usage guides (docs/devices/)
+# --------------------------------------------------------------------------- #
 
 
 def test_usage_guide_paths_follow_the_device_pages():
     catalog = _catalog()
     by_model = {d.model: d for d in catalog.BUNDLED_DEVICES}
+
+    # every row's guide is a real file under docs/devices/
+    for device in catalog.BUNDLED_DEVICES:
+        assert device.documentation.startswith("docs/devices/"), device.model
+        assert (_PACKAGE_DIR / device.documentation).is_file(), device.documentation
 
     # one guide per knowledge-base device page, shared by its models
     assert by_model["SNZB-02DR2"].documentation == "docs/devices/snzb-02dr2.md"
@@ -260,16 +313,86 @@ def test_usage_guide_paths_follow_the_device_pages():
     assert by_model["S61SZBTPB"].documentation == "docs/devices/s61szbtpb.md"
 
 
-def test_response_carries_the_usage_guide_path():
+def test_response_carries_the_usage_guide_link():
     catalog = _catalog()
     quirks = _quirks_package()
 
     response = catalog.bundled_devices_response(quirks)
 
     by_model = {d["model"]: d for d in response["devices"]}
-    assert by_model["SNZB-02B"]["documentation"] == "docs/devices/snzb-02b.md"
-    for row in response["devices"]:
-        assert row["documentation"].startswith("docs/devices/")
+    assert by_model["SNZB-02B"]["documentation"] == (
+        _GUIDE_LINK_DIR + "docs/devices/snzb-02b.md"
+    )
+    for device, row in zip(
+        catalog.BUNDLED_DEVICES, response["devices"], strict=True
+    ):
+        # a full link, not the path inside the integration ...
+        assert row["documentation"] == _GUIDE_LINK_DIR + device.documentation
+        # ... to the guide the catalog names, at its path in this repository
+        path = row["documentation"].removeprefix(_GUIDE_LINK_BASE)
+        assert (_REPO_ROOT / path).is_file(), path
+
+
+# --------------------------------------------------------------------------- #
+# Real-hardware verification bookkeeping
+# --------------------------------------------------------------------------- #
+
+
+def test_registering_a_verified_model_is_a_one_line_edit(monkeypatch):
+    """The response mirrors ``REAL_DEVICE_VERIFIED_MODELS``, whatever it holds.
+
+    Nothing is hard-coded about how many models are registered, so
+    registering one really is the one-line edit to the registry: this test
+    needs no change when it happens.
+    """
+    catalog = _catalog()
+    quirks = _quirks_package()
+
+    not_verified = "未验证 / not verified"
+    verified = "已真机验证 / verified on real hardware"
+    summary = (
+        "24 个型号里 {} 个已真机验证 / {} of 24 models verified on real hardware"
+    )
+
+    def labels():
+        """Return (model -> label, summary line) for the current registry."""
+        response = catalog.bundled_devices_response(quirks)
+        by_model = {
+            row["model"]: row["real_device_verification"] for row in response["devices"]
+        }
+        return by_model, response["real_device_verification"]
+
+    # Whatever the registry holds: each row's label follows it, and the
+    # summary line counts it.
+    registry = catalog.REAL_DEVICE_VERIFIED_MODELS
+    live_labels, live_summary = labels()
+    for model, label in live_labels.items():
+        assert label == (verified if model in registry else not_verified), model
+    assert live_summary == summary.format(len(registry), len(registry))
+
+    # One model registered: its row and the summary line change, nothing else.
+    monkeypatch.setattr(
+        catalog, "REAL_DEVICE_VERIFIED_MODELS", frozenset({"SNZB-02DR2"})
+    )
+    one_labels, one_summary = labels()
+    assert one_labels.pop("SNZB-02DR2") == verified
+    assert len(one_labels) == 23
+    assert set(one_labels.values()) == {not_verified}
+    assert one_summary == summary.format(1, 1)
+
+    # None registered: every row says so and the summary counts zero.
+    monkeypatch.setattr(catalog, "REAL_DEVICE_VERIFIED_MODELS", frozenset())
+    none_labels, none_summary = labels()
+    assert set(none_labels.values()) == {not_verified}
+    assert none_summary == summary.format(0, 0)
+
+    # A model string that is not in the catalog fails loudly instead of
+    # passing as "nothing verified".
+    monkeypatch.setattr(
+        catalog, "REAL_DEVICE_VERIFIED_MODELS", frozenset({"SNZB-02DRX"})
+    )
+    with pytest.raises(ValueError):
+        catalog.bundled_devices_response(quirks)
 
 
 # --------------------------------------------------------------------------- #

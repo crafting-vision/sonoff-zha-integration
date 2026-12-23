@@ -282,8 +282,18 @@ Support**（中文界面显示 **SONOFF ZHA 支持**）。应该一步完成、�
   Weather Response → SNZB-02UL。文件落在
   `<配置目录>/blueprints/automation/sonoff_zha/`。
 - **动作**：设置 → 工具（或"开发者工具"）→ **动作** → 搜 `sonoff_zha` → 点
-  "列出本包支持的设备" → 执行。应该返回 `count: 24`，每行一个型号；
-  `registered: true` 表示该型号的适配此刻已生效；真机验证一栏全部是"未验证"。
+  "列出本包支持的设备" → 执行。应该返回 `count: 24`，每行一个型号，每行只有
+  这几项：`model`、`manufacturer`、`name`（产品名）、`blueprints`、
+  `real_device_verification`、`documentation`（使用说明的完整链接，能直接点开）、
+  `registered`。适配模块名、知识库来源文件和下载包、上游 PR 状态这些是内部记录，
+  不在返回里，要查就去 `custom_components/sonoff_zha/device_catalog.py`。
+  `registered: true` 表示该型号的适配此刻已生效。每个型号的
+  `real_device_verification` 是它的真机验证标注，顶层同名的
+  那一句统计已验证的型号个数——一台都没登记时，每个型号都是
+  "未验证 / not verified"，顶层是"24 个型号里 0 个已真机验证 /
+  0 of 24 models verified on real hardware"。登记过真机验证的型号写在
+  `device_catalog.py` 的 `REAL_DEVICE_VERIFIED_MODELS` 那一行（登记一个
+  型号就是改这一行），登记后这两处跟着变。
   （24 = 21 个设备型号 + 水阀额外认的 3 个旧型号名，见
   [samples.md](samples.md) 的说明。）
 - **版本**：怎么确认装的是哪个版本——看

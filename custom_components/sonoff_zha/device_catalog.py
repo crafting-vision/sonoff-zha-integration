@@ -3,29 +3,68 @@
 Pure data, deliberately free of any Home Assistant import so it is
 unit-testable in the package's HA-less dev environment: the
 ``list_bundled_devices`` service (see ``__init__.py``) returns this
-catalog enriched with the live quirk-registration state, and the tests
-cross-check it against the actually registered quirks.
+catalog enriched with the live quirk-registration state and each model's
+real-hardware verification label, and the tests cross-check it against
+the actually registered quirks.
 
-Every row mirrors the README's device table. ``real_device_verification``
-is uniformly "未验证 / not verified": no bundled model has been verified
-against real hardware yet (hardware is out of scope for this package's
-development; the owner coordinates the hardware tests).
+Every row mirrors the README's device table.
 
-The upstream status text is intentionally bilingual and short — the
-service response doubles as the owner's one-click acceptance view, and
-the PR numbers are the actionable part. Each row also carries the path
-of its usage guide (``documentation``, relative to this integration's
-directory) — the per-device "what you get / how to use it" files under
-``docs/devices/``.
+The response shows only what a user can act on
+----------------------------------------------
+The response is what a user sees under Developer Tools → Actions, so a
+row carries just the user-facing fields (``DEVICE_FIELDS``): the model,
+manufacturer, product name (plain, the same for every model ID of one
+product), bundled blueprints, real-hardware verification label, a link
+to the usage guide and the live registration state.
+
+The rest of each row is team bookkeeping and is deliberately kept OUT of
+the response:
+
+- ``quirk_module``: the module inside ``quirks/`` that registers the model;
+- ``source_file`` / ``source_package``: which knowledge-base download and
+  file the script was vendored from. The same provenance, down to the
+  sha256 sums, opens every quirk module's docstring;
+- ``upstream_status``: the zha-device-handlers coverage, with its PR
+  numbers. They mean nothing to a user and go stale.
+
+Real-hardware verification is recorded per model
+------------------------------------------------
+A model counts as verified once its model string is listed in
+``REAL_DEVICE_VERIFIED_MODELS``: that one line is the only code edit
+registering a model takes — its row label and the response's summary
+line follow by themselves (the README and the device guides under
+``docs/devices/`` still say so by hand). Nothing is listed until a real
+device has been run through the matching acceptance checklist; the
+per-device record goes to ``docs/handoff/results/`` (repository top
+level, not shipped).
 """
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Any
 
-#: Uniform verification label for every bundled model.
+#: A model not (yet) verified on real hardware.
 NOT_VERIFIED = "未验证 / not verified"
+
+#: A model verified on real hardware.
+VERIFIED = "已真机验证 / verified on real hardware"
+
+#: Models verified on real hardware. EMPTY on purpose: list a model here
+#: only once it has been verified on a real device against its acceptance
+#: checklist, by its model string exactly as it appears in the catalog —
+#: that single line is the whole registration. The tests fail on a model
+#: string that is not in the catalog.
+REAL_DEVICE_VERIFIED_MODELS: frozenset[str] = frozenset()
+
+#: Where the usage guides (``docs/devices/``, shipped inside the
+#: integration) can be read online: the ``main`` branch of the project's
+#: public repository. The response links every row to its guide.
+DOCUMENTATION_BASE_URL = (
+    "https://github.com/crafting-vision/sonoff-zha-integration/blob/main/"
+    "custom_components/sonoff_zha"
+)
 
 #: The manufacturer string every bundled quirk matches on.
 MANUFACTURER = "SONOFF"
@@ -33,11 +72,17 @@ MANUFACTURER = "SONOFF"
 
 @dataclass(frozen=True)
 class BundledDevice:
-    """One model this package supports."""
+    """One model this package supports.
+
+    The ``quirk_module``, ``source_file``, ``source_package`` and
+    ``upstream_status`` fields are internal bookkeeping: they stay in this
+    catalog and never reach the service response (see the module docstring).
+    """
 
     #: The Zigbee model string the quirk matches on.
     model: str
-    #: Human product name (the README's "Device" column).
+    #: Human product name (the README's "Device" column): the product, never
+    #: a note on where the model string comes from.
     name: str
     #: This package's quirk module (inside ``quirks/``).
     quirk_module: str
@@ -49,10 +94,9 @@ class BundledDevice:
     blueprints: tuple[str, ...] = ()
     #: Short bilingual upstream coverage note (open PRs are actionable).
     upstream_status: str = ""
-    #: Always "未验证 / not verified" until real hardware says otherwise.
-    real_device_verification: str = NOT_VERIFIED
     #: Path of the usage guide, relative to this integration's
-    #: directory (e.g. "docs/devices/snzb-02dr2.md").
+    #: directory (e.g. "docs/devices/snzb-02dr2.md"). The response turns
+    #: it into a link (``DOCUMENTATION_BASE_URL``).
     documentation: str = ""
 
 
@@ -239,7 +283,7 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
     ),
     BundledDevice(
         model="SWV-ZF2",
-        name="Water valve (dual channel — the Zigbee2MQTT modelID)",
+        name="Water valve (dual channel, Hydro DUO)",
         quirk_module="sonoff_hydro_duo",
         source_file="Hydro DUO ZHA script.py",
         source_package="Hydro_DUO_ZHA_Script.zip",
@@ -251,7 +295,7 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
     ),
     BundledDevice(
         model="SWV-ZN2E",
-        name="Water valve (dual channel — knowledge-base claim)",
+        name="Water valve (dual channel, Hydro DUO)",
         quirk_module="sonoff_hydro_duo",
         source_file="Hydro DUO ZHA script.py",
         source_package="Hydro_DUO_ZHA_Script.zip",
@@ -263,7 +307,7 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
     ),
     BundledDevice(
         model="SWV-ZN2U",
-        name="Water valve (dual channel — knowledge-base claim)",
+        name="Water valve (dual channel, Hydro DUO)",
         quirk_module="sonoff_hydro_duo",
         source_file="Hydro DUO ZHA script.py",
         source_package="Hydro_DUO_ZHA_Script.zip",
@@ -375,13 +419,39 @@ def _model_registered(quirks_package: Any, model: str) -> bool:
     return False
 
 
-def bundled_devices_response(quirks_package: Any) -> dict[str, Any]:
+def verification_label(model: str, verified_models: Collection[str]) -> str:
+    """Return one model's real-hardware verification label."""
+    return VERIFIED if model in verified_models else NOT_VERIFIED
+
+
+def verification_summary(total: int, verified: int) -> str:
+    """Return the response's summary line: how many models are verified."""
+    return (
+        f"{total} 个型号里 {verified} 个已真机验证 / "
+        f"{verified} of {total} models verified on real hardware"
+    )
+
+
+def bundled_devices_response(
+    quirks_package: Any, verified_models: Collection[str] | None = None
+) -> dict[str, Any]:
     """Build the ``list_bundled_devices`` service response.
 
     The catalog (README order) enriched with each model's live
-    quirk-registration state. Pure function: ``quirks_package`` is passed
-    in so the whole response is unit-testable without Home Assistant.
+    quirk-registration state and real-hardware verification label — the
+    user-facing fields only (see the module docstring). Pure function:
+    ``quirks_package`` is passed in so the whole response is unit-testable
+    without Home Assistant, and so is ``verified_models``, which defaults
+    to the ``REAL_DEVICE_VERIFIED_MODELS`` registry. A model string that is
+    not in the catalog raises ``ValueError``: a typo must not pass as
+    "nothing verified".
     """
+    if verified_models is None:
+        verified_models = REAL_DEVICE_VERIFIED_MODELS
+    unknown = sorted(set(verified_models).difference(catalog_models()))
+    if unknown:
+        raise ValueError(f"verified models not in the catalog: {unknown}")
+
     devices: list[dict[str, Any]] = []
     for device in BUNDLED_DEVICES:
         devices.append(
@@ -389,33 +459,32 @@ def bundled_devices_response(quirks_package: Any) -> dict[str, Any]:
                 "model": device.model,
                 "manufacturer": MANUFACTURER,
                 "name": device.name,
-                "quirk_module": device.quirk_module,
-                "source_file": device.source_file,
-                "source_package": device.source_package,
                 "blueprints": list(device.blueprints),
-                "upstream_status": device.upstream_status,
-                "real_device_verification": device.real_device_verification,
-                "documentation": device.documentation,
+                "real_device_verification": verification_label(
+                    device.model, verified_models
+                ),
+                "documentation": f"{DOCUMENTATION_BASE_URL}/{device.documentation}",
                 "registered": _model_registered(quirks_package, device.model),
             }
         )
+    verified_count = sum(device.model in verified_models for device in BUNDLED_DEVICES)
     return {
         "count": len(devices),
         "devices": devices,
-        "real_device_verification": NOT_VERIFIED,
+        "real_device_verification": verification_summary(
+            len(devices), verified_count
+        ),
     }
 
 
-#: Field order of one device row, for documentation and tests.
+#: Field order of one device row in the response, for documentation and
+#: tests. Deliberately short: everything else the catalog knows about a
+#: model is internal bookkeeping.
 DEVICE_FIELDS: tuple[str, ...] = (
     "model",
     "manufacturer",
     "name",
-    "quirk_module",
-    "source_file",
-    "source_package",
     "blueprints",
-    "upstream_status",
     "real_device_verification",
     "documentation",
     "registered",

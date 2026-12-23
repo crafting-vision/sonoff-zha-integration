@@ -53,12 +53,14 @@ The ``list_bundled_devices`` service
 ------------------------------------
 A response-returning service that answers "what does installing this
 package get me?": every model the package currently registers, with its
-display name, quirk module, knowledge-base source file, bundled
-blueprints, upstream coverage note, usage-guide path (``docs/devices/``),
-live registration state and the (real-hardware) verification label. The
-data lives in ``device_catalog.py`` (pure, unit-tested); the service only
-registers the action and builds the response — see ``services.yaml`` and
-the ``translations/`` files for the UI texts.
+display name, bundled blueprints, real-hardware verification label, a
+link to its usage guide (``docs/devices/``) and the live registration
+state. The response shows only what a user can act on: the catalog's
+internal bookkeeping (quirk module, knowledge-base source, upstream
+coverage) stays in ``device_catalog.py`` (pure, unit-tested), where the
+real-hardware verifications are also recorded per model. The service
+only registers the action and builds the response — see
+``services.yaml`` and the ``translations/`` files for the UI texts.
 """
 
 from __future__ import annotations

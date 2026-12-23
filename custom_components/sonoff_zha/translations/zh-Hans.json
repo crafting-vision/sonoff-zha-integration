@@ -10,7 +10,7 @@
   "services": {
     "list_bundled_devices": {
       "name": "列出本包支持的设备",
-      "description": "返回本集成当前支持的全部 SONOFF Zigbee 型号——装一个 = 全量支持。每行包含：型号、显示名、适配模块、知识库来源文件、内置蓝图、上游覆盖情况、真机验证标注、对应使用说明文档的路径（相对 custom_components/sonoff_zha 目录）与实时注册状态。"
+      "description": "返回本集成当前支持的全部 SONOFF Zigbee 型号——装一个 = 全量支持。每行包含：型号、显示名、内置蓝图、真机验证标注、对应使用说明文档的链接与实时注册状态。顶层 real_device_verification 一项统计列出的型号里已有多少个经过真机验证。"
     }
   }
 }
