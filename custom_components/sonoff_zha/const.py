@@ -1,7 +1,7 @@
 """Constants for the SONOFF ZHA support package."""
 
 DOMAIN = "sonoff_zha"
-VERSION = "0.3.0"
+VERSION = "0.3.2"
 
 # Where bundled automation blueprints are installed under the HA config
 # directory: <config>/blueprints/automation/sonoff_zha/.
