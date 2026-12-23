@@ -47,7 +47,12 @@ gh）。
 
 - **SNZB-02DR2**：上游自带的适配已经认这个型号，但只带屏幕舒适设置那一部分（并入时
   的记录：2026-02-25 起，zigpy/zha-device-handlers #4526，写在 `sonoff_snzb02dr2.py`
-  的文件头）。本包多出的是远程读数。#5271 具体改的是什么，这次没有打开看，未确认。
+  的文件头）。本包多出的是远程读数，#5271 就是这一部分的上游版：它开放着，标题是
+  "Split SONOFF SNZB-02DR2 into a dedicated quirk with external sensor entities"，
+  改动的文件是 `zhaquirks/sonoff/snzb02d.py` 和 `zhaquirks/sonoff/snzb02dr2.py`。
+- **SWV-ZN2E、SWV-ZN2U**：这两个型号名确实在 #5110 的改动里——#5110 登记的型号有
+  SWV-ZF2、ZF2E、ZF2U、ZN2E、ZN2U，另外还有 ZNE、ZNU。#5378 的改动里没有型号字符串，
+  是在已有的基础上加定时浇水。Z2M 里查无这两个型号，它们来自知识库脚本的声明。
 - **#5968（SNZB-02B）**：2026-12-22 关闭，没有合入。
 - **#4263**：2025-08-14 开的，同时包含 SNZB-02P、SNZB-02M、SNZB-04PR2 三台的脚本。
   并入时脚本文件头里写了它，`device_catalog.py` 里漏了，2026-12-23 补上。

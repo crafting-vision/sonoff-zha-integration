@@ -2,9 +2,9 @@
 
 > **⚠️ Verification release — no device verified on real hardware yet**
 >
-> **中文**：这是一个公开的验证版本（2026-12-17 起公开）。**包里 21 个设备型号到 2026-12-17 为止，没有一个在真机上验证过**——此前完成的全部检查都是软件层面的（自动化测试、真实 Home Assistant 的启动检查），没有插过一台真机。欢迎安装试用；遇到问题请到 [Issues](https://github.com/crafting-vision/sonoff-zha-integration/issues) 反馈。
+> **中文**：这是一个公开的验证版本（2026-12-17 起公开）。**包里 21 个设备型号到 2026-12-23 为止，还没有一台完成真机验收测试**——我们做过的检查都是软件层面的（自动化测试、真实 Home Assistant 的启动检查）。欢迎安装试用；遇到问题请到 [Issues](https://github.com/crafting-vision/sonoff-zha-integration/issues) 反馈。
 >
-> **English**: This is a public verification release (public since 2026-12-17). **As of 2026-12-17, none of the 21 device models in this package has been verified on real hardware** — every check completed so far has been software-level (automated tests, a real-Home-Assistant boot check); not a single physical device has been attached. You are welcome to install and try it; please report any problems in [Issues](https://github.com/crafting-vision/sonoff-zha-integration/issues).
+> **English**: This is a public verification release (public since 2026-12-17). **As of 2026-12-23, none of the 21 device models in this package has completed real-device acceptance testing** — the checks we have made are all software-level (automated tests, a real-Home-Assistant boot check). You are welcome to install and try it; please report any problems in [Issues](https://github.com/crafting-vision/sonoff-zha-integration/issues).
 
 > **许可证**：现阶段不授予任何开源许可证，保留所有权利。仓库公开只是为了方便测试者安装和反馈，不代表允许复用、转发或修改这些代码。
 >
@@ -18,7 +18,7 @@ SONOFF's official Home Assistant ZHA support package: **one install = full SONOF
 - Integration domain: `sonoff_zha` (unoccupied in the HA ecosystem: not a core integration, no custom component uses it)
 - Distribution: Home Assistant Marketplace (built into Home Assistant since 2026.11, where it replaced HACS; it reads the same repository format and `hacs.json`) — not in the default catalog yet, add this repository by link
 - Status: **public verification release** (public since 2026-12-17) — batch 1 (sensors, 7 devices), batch 2 (switches/sockets, 5 devices) and batch 3 (valves/thermostat/sockets, 8 models) merged on top of the SNZB-02DR2 skeleton; all 17 knowledge-base device pages merged; no device verified on real hardware yet
-- Quirks are also submitted upstream to [zigpy/zha-device-handlers]; this package auto-slims as upstream merges them (a bundled quirk whose device has been fully taken over upstream is removed from the package at the next release — see [Slimming as upstream merges](#slimming-as-upstream-merges))
+- Quirks are also submitted upstream to [zigpy/zha-device-handlers]; this package auto-slims as upstream merges them (a bundled quirk whose device has been fully taken over upstream is removed from the package at the next release — see [Slimming as upstream merges](#replacing-a-bundled-quirk-with-the-upstream-one-slimming))
 
 Maintained by the SONOFF CUBE team. Public verification release since 2026-12-17 — currently hosted under a personal GitHub account; the project's final home will be announced separately.
 
@@ -41,9 +41,9 @@ Maintained by the SONOFF CUBE team. Public verification release since 2026-12-17
 | Smart relay (dry contact) | MINI-ZB1GP | — | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/mini-zb1-family.md) |
 | Dimmer switch | MINI-ZBDIM | — | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/mini-zbdim.md) |
 | Smart socket | BASIC-ZB1GSP | — | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/basic-zb1gsp.md) |
-| Water valve (dual channel) | SWV-ZF2U | — | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/hydro-duo.md) |
-| Water valve (dual channel) | SWV-ZF2E | — | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/hydro-duo.md) |
-| Water valve (dual channel) | SWV-ZF2 / SWV-ZN2E / SWV-ZN2U | — | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/hydro-duo.md) |
+| Water valve (dual channel, Hydro DUO) | SWV-ZF2U | — | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/hydro-duo.md) |
+| Water valve (dual channel, Hydro DUO) | SWV-ZF2E | — | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/hydro-duo.md) |
+| Water valve (dual channel, Hydro DUO) | SWV-ZF2 / SWV-ZN2E / SWV-ZN2U | — | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/hydro-duo.md) |
 | Water valve (Hydro ONE, flow meter) | SWV-ZFU | — | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/hydro-one.md) |
 | Water valve (Hydro ONE, flow meter) | SWV-ZFE | — | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/hydro-one.md) |
 | Water valve (Hydro ONE Lite) | SWV-ZNU | — | **未验证 / not verified** | [usage](custom_components/sonoff_zha/docs/devices/hydro-one-lite.md) |
@@ -71,7 +71,7 @@ to operate each item).
 
 All quirks and blueprints are vendored from the official SONOFF knowledge-base packages (per-module provenance with the source file name and sha256 in each module's docstring), reviewed as untrusted data before inclusion; the protocol semantics are the knowledge-base versions.
 
-**Known difference with the Zigbee2MQTT definition — kept as the knowledge-base original for now** (which side is right is decided after real devices have been tested): the Hydro water-valve quirks write the amount-unit byte of the single-irrigation aggregate (0x501D, byte 7) and of the irrigation-plan payload (command 0x06, byte 19) exactly as the knowledge-base scripts do — the 0x5021 water-flow-unit code (0 = liter, 1 = US gallon, 2 = imperial gallon) straight into the payload byte. Zigbee2MQTT packs those bytes with the irrigation mapping (0 = US gallon, 1 = liter, 2 = imperial gallon; `zigbee-herdsman-converters/src/devices/sonoff.ts` lines 290–320, 4745–4786, 6211–6216), so the two disagree for liter and US gallon (the original's "liter" default sends the byte Z2M reads as "US gallon"). See the `sonoff_hydro_duo` / `sonoff_hydro_one` module docstrings and the "known differences with Z2M" sections of `docs/acceptance/hydro-duo.md` / `hydro-one.md` / `hydro-one-lite.md` (what the difference is, how real-device testing tells which side is right, and where conclusions are recorded).
+**Known difference with the Zigbee2MQTT definition — kept as the knowledge-base original for now** (which side is right is decided after real devices have been tested): the Hydro water-valve quirks write the amount-unit byte of the single-irrigation aggregate (0x501D, byte 7) and of the irrigation-plan payload (command 0x06, byte 19) exactly as the knowledge-base scripts do — the 0x5021 water-flow-unit code (0 = liter, 1 = US gallon, 2 = imperial gallon) straight into the payload byte. Zigbee2MQTT packs those bytes with the irrigation mapping (0 = US gallon, 1 = liter, 2 = imperial gallon; `zigbee-herdsman-converters/src/devices/sonoff.ts` lines 290–320, 4745–4786, 6211–6216), so the two disagree for liter and US gallon (the original's "liter" default sends the byte Z2M reads as "US gallon"). See the Hydro valve modules' docstrings and the "known differences with Z2M" sections of `docs/acceptance/hydro-duo.md` / `hydro-one.md` / `hydro-one-lite.md` (what the difference is, how real-device testing tells which side is right, and where conclusions are recorded).
 
 ### What each quirk adds
 

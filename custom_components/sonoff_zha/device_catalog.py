@@ -115,8 +115,9 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
         blueprints=("Remote-SNZB-02DR2.yaml",),
         upstream_status=(
             "upstream maps the model (comfort settings only); this package's "
-            "entry wins and adds the remote sensor slots / "
-            "上游已映射该型号（仅舒适设置），本包 entry 占优并增加远程传感器槽"
+            "entry wins and adds the remote sensor slots — open PR #5271 is "
+            "their upstream version / 上游已映射该型号（仅舒适设置），本包 entry "
+            "占优并增加远程传感器槽；开放 PR #5271 就是这部分的上游版"
         ),
     ),
     BundledDevice(
@@ -308,7 +309,9 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
         documentation="docs/devices/hydro-duo.md",
         upstream_status=(
             "not covered upstream; model unknown to Zigbee2MQTT, claimed by the "
-            "knowledge-base script / 上游未覆盖；Z2M 无此型号，知识库脚本声明"
+            "knowledge-base script; open PRs #5110/#5378, the model name being "
+            "registered in #5110's changes / 上游未覆盖；Z2M 无此型号，知识库脚本"
+            "声明；开放 PR #5110、#5378，其中 #5110 的改动里登记了这个型号名"
         ),
     ),
     BundledDevice(
@@ -320,7 +323,9 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
         documentation="docs/devices/hydro-duo.md",
         upstream_status=(
             "not covered upstream; model unknown to Zigbee2MQTT, claimed by the "
-            "knowledge-base script / 上游未覆盖；Z2M 无此型号，知识库脚本声明"
+            "knowledge-base script; open PRs #5110/#5378, the model name being "
+            "registered in #5110's changes / 上游未覆盖；Z2M 无此型号，知识库脚本"
+            "声明；开放 PR #5110、#5378，其中 #5110 的改动里登记了这个型号名"
         ),
     ),
     BundledDevice(
