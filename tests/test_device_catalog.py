@@ -17,9 +17,11 @@ data and the response builder deliberately do not). The assertions lock:
 - the response: count matches, field order, manufacturer, and ONLY the
   user-facing fields — the internal bookkeeping never leaves the catalog
   — with a plain product name, one per product;
-- the internal record stays complete: each row's source package, source
-  file and upstream PR numbers are backed by its quirk module's docstring
-  (the canonical provenance);
+- the internal record stays complete: each row's source package and
+  source file are backed by its quirk module's docstring (the record
+  written at vendoring time), and every upstream PR number the catalog
+  lists is in ``docs/handoff/upstream-status.md`` (the kept-current
+  record);
 - the usage guides: every row's ``documentation`` points at an existing
   file under ``docs/devices/``, one guide per device page, and the
   response carries it as a full link to that file;
@@ -269,9 +271,9 @@ def test_internal_record_is_complete_and_backed_by_the_quirk_docstrings():
     assert by_model["TP-WGZBA"].source_file == "tp_wgzba.py"
     assert by_model["S61SZBTPB"].source_file == "S61SZBTPB.py"
 
-    # Every row's record is backed by its quirk module's docstring — the
-    # canonical provenance (page, package, file, sha256 sums) and the
-    # canonical upstream note.
+    # Every row's provenance is backed by its quirk module's docstring —
+    # the record written once at vendoring time (page, package, file,
+    # sha256 sums).
     for device in catalog.BUNDLED_DEVICES:
         docstring = getattr(quirks, device.quirk_module).__doc__
         # the package (a direct attachment is its own package)
@@ -279,9 +281,17 @@ def test_internal_record_is_complete_and_backed_by_the_quirk_docstrings():
         needle = package if package.endswith(".zip") else device.source_file
         assert f'"{needle}"' in docstring, device.model
         assert device.source_file in docstring, device.model
-        # the upstream PR numbers the catalog lists
+
+    # The upstream note is the part that moves on (PRs get merged or
+    # closed), so it is not checked against those vendoring-time
+    # docstrings. Its kept-current record is the team's at-a-glance table:
+    # every PR number the catalog lists must be in it.
+    upstream_doc = (_REPO_ROOT / "docs/handoff/upstream-status.md").read_text(
+        encoding="utf-8"
+    )
+    for device in catalog.BUNDLED_DEVICES:
         for pr_number in re.findall(r"#\d+", device.upstream_status):
-            assert pr_number in docstring, (device.model, pr_number)
+            assert pr_number in upstream_doc, (device.model, pr_number)
 
 
 # --------------------------------------------------------------------------- #

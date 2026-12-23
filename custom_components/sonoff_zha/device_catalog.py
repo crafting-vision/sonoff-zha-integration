@@ -25,7 +25,11 @@ the response:
   file the script was vendored from. The same provenance, down to the
   sha256 sums, opens every quirk module's docstring;
 - ``upstream_status``: the zha-device-handlers coverage, with its PR
-  numbers. They mean nothing to a user and go stale.
+  numbers. They mean nothing to a user and go stale, so unlike the
+  provenance this note is kept current: its dated, at-a-glance record is
+  ``docs/handoff/upstream-status.md`` (repository top level, not shipped),
+  while each quirk module's docstring keeps the note as written at
+  vendoring time.
 
 Real-hardware verification is recorded per model
 ------------------------------------------------
@@ -123,8 +127,9 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
         source_package="SNZB-02B_ZHA_Script.zip",
         documentation="docs/devices/snzb-02b.md",
         upstream_status=(
-            "not covered upstream (open PRs #5783/#5968/#5340) / "
-            "上游未覆盖（开放 PR #5783/#5968/#5340）"
+            "not covered upstream (open PRs #5783/#5340; #5968 was closed without "
+            "being merged on 2026-12-22) / "
+            "上游未覆盖（开放 PR #5783/#5340；#5968 已于 2026-12-22 关闭、未合入）"
         ),
     ),
     BundledDevice(
@@ -135,7 +140,8 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
         source_package="SNZB-02M_AirGuard_TH_Pressure_ZHA_Script.zip",
         documentation="docs/devices/snzb-02m.md",
         upstream_status=(
-            "not covered upstream (open PR #5955) / 上游未覆盖（开放 PR #5955）"
+            "not covered upstream (open PRs #5955/#4263) / "
+            "上游未覆盖（开放 PR #5955/#4263）"
         ),
     ),
     BundledDevice(
@@ -172,8 +178,8 @@ BUNDLED_DEVICES: tuple[BundledDevice, ...] = (
         source_package="SenseGuardDWGen2_ZHA_Script.zip",
         documentation="docs/devices/snzb-04pr2.md",
         upstream_status=(
-            "not covered upstream (open PRs #5690/#5131) / "
-            "上游未覆盖（开放 PR #5690/#5131）"
+            "not covered upstream (open PRs #5690/#5131/#4263) / "
+            "上游未覆盖（开放 PR #5690/#5131/#4263）"
         ),
     ),
     BundledDevice(

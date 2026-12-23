@@ -86,6 +86,7 @@ HACS Validation 检查（检查工具仍叫 HACS action）的结果以推送后�
 | [`known-issues.md`](known-issues.md) | 验证时要盯的问题：13 处与 Z2M 的不一致、1 处 Z2M 疑似问题、知识库自身的 20 条问题 |
 | [`status.md`](status.md) | 做到哪了：已经验证什么、还有什么没验证、自动检查的状态 |
 | [`results/README.md`](results/README.md) | 真机结果怎么记：文件命名规则和模板 |
+| [`upstream-status.md`](upstream-status.md) | 上游状态：每个型号的上游 PR 编号和状态（2026-12-23 用 gh 核对），以及上游接管之后、从包里移除一台设备之前怎么核对 |
 | `../acceptance/*.md`（仓库顶层 `docs/acceptance/`） | 每台设备的**真机验收清单**（16 份，中文）——真机操作的主要依据；已挪出集成目录，不随集成装到用户电脑 |
 | `custom_components/sonoff_zha/docs/devices/*.md` | 每台设备的**使用说明**（16 份，英文）——"装好后怎么用" |
 | 仓库顶层 `README.md` | 包的整体介绍（英文）：设备总表、每个适配脚本加了什么、开发说明 |
