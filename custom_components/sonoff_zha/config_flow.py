@@ -1,14 +1,16 @@
 """Config flow for the SONOFF ZHA support package.
 
 The integration has no user-visible options — its job is to register the
-bundled ZHA quirks into the quirk registry at import time and to install the
-bundled blueprints at setup. This flow exists purely so the user can enable
-the integration from the UI (Settings → Devices & Services → Add Integration,
-or the one-click prompt in the Marketplace) instead of editing
-configuration.yaml.
+bundled ZHA quirks into the quirk registry at import time, to install the
+bundled blueprints at setup and to run the native features. This flow exists
+purely so the user can enable the integration from the UI (Settings → Devices
+& Services → Add Integration, or the one-click prompt in the Marketplace)
+instead of editing configuration.yaml.
 
 A single config entry is sufficient; repeated attempts abort as
-'already_configured'.
+'already_configured'. Everything Remote Temperature needs is configured on the
+device itself, through the Select entity the feature adds to each eligible
+ZHA device (see ``select.py``) — there is deliberately no options flow.
 """
 
 from __future__ import annotations

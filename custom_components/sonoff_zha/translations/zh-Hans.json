@@ -7,6 +7,13 @@
       }
     }
   },
+  "entity": {
+    "select": {
+      "remote_temperature_source": {
+        "name": "外部温度来源"
+      }
+    }
+  },
   "services": {
     "list_bundled_devices": {
       "name": "列出本包支持的设备",

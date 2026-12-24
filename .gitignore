@@ -30,3 +30,5 @@ home-assistant_v2.db*
 
 # Worker scratch space (KB text dumps, analysis scripts) — never committed
 scratch/
+
+.idea/

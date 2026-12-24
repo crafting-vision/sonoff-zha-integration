@@ -7,6 +7,13 @@
       }
     }
   },
+  "entity": {
+    "select": {
+      "remote_temperature_source": {
+        "name": "External temperature source"
+      }
+    }
+  },
   "services": {
     "list_bundled_devices": {
       "name": "List bundled devices",

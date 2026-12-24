@@ -46,8 +46,25 @@ imported); deleting the file and reloading the integration restores the
 bundled version. The decision is pure and unit-tested
 (``blueprint_logic.py``).
 
+Features
+--------
+Beyond the quirks and the blueprints the integration now owns native
+features: behaviour the integration itself runs, through Home Assistant's
+public APIs only — no automation and no blueprint. The feature lifecycle
+lives in ``features/manager.py`` (``FeatureManager``), which
+``async_setup_entry`` starts and ``async_unload_entry`` stops.
+
+Phase 1 ships one feature, ``features/remote_temperature/``: it keeps a
+device's external-temperature Number Entity in sync with a temperature
+sensor in Home Assistant. It follows Home Assistant's helper-integration
+entity linking — one config entry for every device, one Select per device
+that links to the original ZHA device through ``Entity.device_entry`` (see
+``select.py``), never through ``DeviceInfo``. Each device's chosen source is
+stored in the config entry's options; no runtime state is written back.
+
 The config flow exists only so the integration can be enabled from the UI
-with a single click.
+with a single click; the Select entities are where Remote Temperature is
+configured.
 
 The ``list_bundled_devices`` service
 ------------------------------------
@@ -69,7 +86,7 @@ import logging
 from pathlib import Path
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
-from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED, Platform
 from homeassistant.core import (
     HomeAssistant,
     ServiceCall,
@@ -91,6 +108,7 @@ from .const import (
     DOMAIN,
 )
 from .device_catalog import bundled_devices_response
+from .features.manager import FeatureManager
 from .quirk_check_logic import (
     bundled_quirk_states,
     decide_zha_reload,
@@ -101,19 +119,25 @@ _LOGGER = logging.getLogger(__name__)
 
 SERVICE_LIST_BUNDLED_DEVICES = "list_bundled_devices"
 
+#: The platforms this integration sets up once, for its single config entry.
+PLATFORMS = [Platform.SELECT]
+
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up the integration from a config entry.
 
     Quirk registration happened at import time; here the bundled blueprints
-    are installed, the quirk-applied check is scheduled and the
-    ``list_bundled_devices`` action is registered (see the module docstring
-    for each).
+    are installed, the quirk-applied check is scheduled, the
+    ``list_bundled_devices`` action is registered, the native features are
+    started and their platform is loaded once (see the module docstring for
+    each).
     """
     hass.data.setdefault(DOMAIN, {})
     await hass.async_add_executor_job(_install_blueprints, hass)
     _async_schedule_quirk_check(hass)
     _register_services(hass)
+    await _async_setup_features(hass, entry)
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
@@ -124,12 +148,26 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     persists for the lifetime of the HA process (devices already resolved
     would keep their quirk anyway) and the installed blueprints stay — they
     are user-visible configuration now. A restart is required to fully
-    remove the quirks. The ``list_bundled_devices`` action goes away with
-    the entry.
+    remove the quirks. The ``list_bundled_devices`` action and the native
+    features go away with the entry: every state listener and periodic timer
+    a feature registered is removed here, and the platform's entities are
+    unloaded with the entry (their registry entries stay, so a reload brings
+    them back).
     """
-    hass.data.pop(DOMAIN, None)
+    data = hass.data.pop(DOMAIN, None) or {}
+    features = data.get("features")
+    if features is not None:
+        await features.async_stop()
+    unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     hass.services.async_remove(DOMAIN, SERVICE_LIST_BUNDLED_DEVICES)
-    return True
+    return unloaded
+
+
+async def _async_setup_features(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Start the native features this config entry owns."""
+    features = FeatureManager(hass, entry)
+    await features.async_start()
+    hass.data.setdefault(DOMAIN, {})["features"] = features
 
 
 @callback
