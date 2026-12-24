@@ -92,11 +92,28 @@ def switch_state(state: str = "on") -> FakeState:
     return FakeState(state, {})
 
 
+#: The IEEE address :func:`fake_device` registers a device with by default.
+DEFAULT_IEEE = "00:12:4b:00:11:22:33:44"
+
+
 def fake_device(
-    device_id: str, model: str = "TRVZB", manufacturer: str = "SONOFF"
+    device_id: str,
+    model: str = "TRVZB",
+    manufacturer: str = "SONOFF",
+    ieee: str | None = DEFAULT_IEEE,
 ) -> types.SimpleNamespace:
-    """Return something that looks like a device registry entry."""
-    return types.SimpleNamespace(id=device_id, manufacturer=manufacturer, model=model)
+    """Return something that looks like a device registry entry.
+
+    ``ieee`` is what ZHA registered the device under; ``None`` stands for a
+    device ZHA knows nothing about (a Zigbee2MQTT one, for instance).
+    """
+    identifiers = frozenset({("zha", ieee)}) if ieee else frozenset()
+    return types.SimpleNamespace(
+        id=device_id,
+        manufacturer=manufacturer,
+        model=model,
+        identifiers=identifiers,
+    )
 
 
 def registry_entry(

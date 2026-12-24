@@ -55,12 +55,17 @@ lives in ``features/manager.py`` (``FeatureManager``), which
 ``async_setup_entry`` starts and ``async_unload_entry`` stops.
 
 Phase 1 ships one feature, ``features/remote_temperature/``: it keeps a
-device's external-temperature Number Entity in sync with a temperature
-sensor in Home Assistant. It follows Home Assistant's helper-integration
-entity linking — one config entry for every device, one Select per device
-that links to the original ZHA device through ``Entity.device_entry`` (see
-``select.py``), never through ``DeviceInfo``. Each device's chosen source is
-stored in the config entry's options; no runtime state is written back.
+device's external temperature in sync with a temperature sensor in Home
+Assistant. Which models are served and how their value reaches the device is
+coded per model in ``features/remote_temperature/profiles.py``: a Number
+Entity is written through ``number.set_value``, a device whose temperature is
+only a vendor cluster attribute (the SNZB-02UL) through ZHA's
+``set_zigbee_cluster_attribute`` action. It follows Home Assistant's
+helper-integration entity linking — one config entry for every device, one
+Select per device that links to the original ZHA device through
+``Entity.device_entry`` (see ``select.py``), never through ``DeviceInfo``.
+Each device's chosen source is stored in the config entry's options; no
+runtime state is written back.
 
 The config flow exists only so the integration can be enabled from the UI
 with a single click; the Select entities are where Remote Temperature is

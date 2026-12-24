@@ -1,11 +1,15 @@
 """The Remote Temperature device manager: discovery, Selects and syncing.
 
 One manager owns every device this integration can serve, behind one config
-entry. For each eligible device — one whose ZHA quirk exposes an
-external-temperature switch **and** number entity — it
+entry. Which devices those are, and how each one's temperature is written,
+come from the model profiles (see ``profiles.py``): a device whose quirk pairs
+an external-temperature switch with a Number Entity is written through
+``number.set_value``, and one whose temperature only exists as a vendor
+cluster attribute is written through ``zha.set_zigbee_cluster_attribute``. For
+every served device it
 
 - resolves the original ZHA device with Home Assistant's official
-  ``async_entity_id_to_device`` (no ZHA private API, no Zigbee cluster);
+  ``async_entity_id_to_device`` (no ZHA private API, no zigpy object);
 - watches the device's own switch: ``on`` creates the device's source Select
   and starts syncing, ``off`` stops syncing and removes the Select;
 - adds and removes that Select through the platform's ``async_add_entities``
@@ -26,7 +30,7 @@ sync never stops or delays another.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import timedelta
 from enum import Enum
@@ -35,19 +39,24 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from .const import (
+    CLUSTER_TYPE_IN,
     DEFAULT_REFRESH_INTERVAL,
     DOMAIN_NUMBER,
+    DOMAIN_ZHA,
     EVENT_ENTITY_REGISTRY_UPDATED,
     EVENT_HOMEASSISTANT_STARTED,
     SELECT_UNIQUE_ID_PREFIX,
     SERVICE_NUMBER_SET_VALUE,
+    SERVICE_ZHA_SET_ATTRIBUTE,
     SOURCE_DOMAIN,
     STATE_OFF,
     STATE_ON,
     UNUSABLE_STATES,
 )
 from .discovery import (
+    AttributeWriter,
     DeviceLink,
+    NumberWriter,
     find_targets,
     records_from_entries,
     unknown_device_ids,
@@ -57,9 +66,11 @@ from .store import read_sources, with_source, without_devices
 from .sync import (
     PreparedValue,
     SourceReading,
+    attribute_spec,
     prepare_value,
     read_source,
     read_target,
+    scale_value,
     should_write,
 )
 
@@ -382,28 +393,10 @@ class RemoteTemperatureManager:
 
         stored = read_sources(getattr(self._entry, "options", None))
         for device_id, link in wanted.items():
-            runtime = self._devices.get(device_id)
-            if runtime is None:
-                device_entry = _device_entry_of_entity(
-                    self._hass, link.switch_entity_id
-                )
-                if device_entry is None:
-                    continue
-                runtime = _DeviceRuntime(link=link, device_entry=device_entry)
-                runtime.source_entity_id = stored.get(device_id)
-                self._devices[device_id] = runtime
-                runtime.switch_unsub = _track_state_changes(
-                    self._hass,
-                    [link.switch_entity_id],
-                    self._switch_handler(runtime),
-                )
-                _LOGGER.info(
-                    "Device %s offers external temperature (%s / %s)",
-                    device_id,
-                    link.switch_entity_id,
-                    link.number_entity_id,
-                )
-            await self._async_apply_switch_state(runtime)
+            try:
+                await self._async_follow_device(device_id, link, stored)
+            except Exception:  # noqa: BLE001 - one device must not stop discovery
+                _LOGGER.exception("Device %s: could not be followed", device_id)
 
         self._async_prune_stored_sources()
         self._async_prune_stale_selects()
@@ -414,6 +407,37 @@ class RemoteTemperatureManager:
         """Return the id of the device an entity belongs to, or None."""
         device_entry = _device_entry_of_entity(self._hass, entity_id)
         return getattr(device_entry, "id", None)
+
+    async def _async_follow_device(
+        self, device_id: str, link: DeviceLink, stored: Mapping[str, str]
+    ) -> None:
+        """Start following one discovered device and apply its switch state.
+
+        The first time a device is seen its runtime — its listener and its
+        stored source — is built here; every later pass only re-reads the
+        switch, so a device whose state changed while the feature was not
+        running is brought back in line.
+        """
+        runtime = self._devices.get(device_id)
+        if runtime is None:
+            device_entry = _device_entry_of_entity(self._hass, link.switch_entity_id)
+            if device_entry is None:
+                return
+            runtime = _DeviceRuntime(link=link, device_entry=device_entry)
+            runtime.source_entity_id = stored.get(device_id)
+            self._devices[device_id] = runtime
+            runtime.switch_unsub = _track_state_changes(
+                self._hass,
+                [link.switch_entity_id],
+                self._switch_handler(runtime),
+            )
+            _LOGGER.info(
+                "Device %s offers external temperature (%s -> %s)",
+                device_id,
+                link.switch_entity_id,
+                link.writer.description,
+            )
+        await self._async_apply_switch_state(runtime)
 
     def _async_prune_stored_sources(self) -> None:
         """Forget the stored source of a device that no longer exists."""
@@ -660,7 +684,7 @@ class RemoteTemperatureManager:
     async def _async_sync_locked(
         self, runtime: _DeviceRuntime, trigger: SyncTrigger
     ) -> None:
-        """Read the source, prepare the value and write it to the device."""
+        """Read the device's source and hand the value to its writer."""
         device_id = runtime.link.device_id
         source_entity_id = runtime.source_entity_id
         if source_entity_id is None:
@@ -695,7 +719,22 @@ class RemoteTemperatureManager:
             )
             return
 
-        target_entity_id = runtime.link.number_entity_id
+        writer = runtime.link.writer
+        if isinstance(writer, NumberWriter):
+            await self._async_write_number(runtime, writer, reading, trigger)
+        else:
+            await self._async_write_attribute(runtime, writer, reading, trigger)
+
+    async def _async_write_number(
+        self,
+        runtime: _DeviceRuntime,
+        writer: NumberWriter,
+        reading: SourceReading,
+        trigger: SyncTrigger,
+    ) -> None:
+        """Write the reading to the device's external-temperature Number Entity."""
+        device_id = runtime.link.device_id
+        target_entity_id = writer.entity_id
         target_state = self._hass.states.get(target_entity_id)
         if target_state is None:
             self._log_issue(
@@ -753,7 +792,67 @@ class RemoteTemperatureManager:
 
         runtime.last_written = prepared.value
         runtime.last_issue = None
-        self._log_written(runtime, reading, prepared, trigger)
+        self._log_written(
+            runtime, target_entity_id, reading, prepared, trigger, prepared.value
+        )
+
+    async def _async_write_attribute(
+        self,
+        runtime: _DeviceRuntime,
+        writer: AttributeWriter,
+        reading: SourceReading,
+        trigger: SyncTrigger,
+    ) -> None:
+        """Write the reading to one of the device's Zigbee cluster attributes.
+
+        The device's quirk turns the attribute write into whatever traffic the
+        hardware expects, so this stays ZHA's public service call: no ZHA
+        private API and no zigpy object is reached for. A battery device that
+        is asleep fails the call; that is reported and retried by the next
+        sync, exactly as a failing Number Entity is.
+        """
+        device_id = runtime.link.device_id
+        target = writer.target
+        prepared = prepare_value(reading, attribute_spec(target))
+        raw = scale_value(prepared.value, target.scale)
+        if not should_write(prepared.value, runtime.last_written, force=trigger.force):
+            _LOGGER.debug(
+                "Device %s: %s is already on %s; nothing to write",
+                device_id,
+                raw,
+                writer.description,
+            )
+            return
+
+        try:
+            await self._hass.services.async_call(
+                DOMAIN_ZHA,
+                SERVICE_ZHA_SET_ATTRIBUTE,
+                {
+                    "ieee": writer.ieee,
+                    "endpoint_id": target.endpoint,
+                    "cluster_id": target.cluster,
+                    "cluster_type": CLUSTER_TYPE_IN,
+                    "attribute": target.attribute,
+                    "value": raw,
+                },
+                blocking=True,
+            )
+        except Exception as err:  # noqa: BLE001 - reported, retried next time
+            _LOGGER.warning(
+                "Device %s: writing %s to %s failed (%s)",
+                device_id,
+                raw,
+                writer.description,
+                err,
+            )
+            return
+
+        runtime.last_written = prepared.value
+        runtime.last_issue = None
+        self._log_written(
+            runtime, writer.description, reading, prepared, trigger, raw
+        )
 
     # -- logging ----------------------------------------------------------- #
 
@@ -774,17 +873,23 @@ class RemoteTemperatureManager:
     def _log_written(
         self,
         runtime: _DeviceRuntime,
+        description: str,
         reading: SourceReading,
         prepared: PreparedValue,
         trigger: SyncTrigger,
+        value: Any,
     ) -> None:
-        """Log a successful write; a periodic refresh stays at debug level."""
+        """Log a successful write; a periodic refresh stays at debug level.
+
+        ``value`` is what left the integration — the Number Entity's value or
+        the scaled integer of a cluster attribute.
+        """
         log = _LOGGER.debug if trigger is SyncTrigger.PERIODIC else _LOGGER.info
         log(
             "Device %s: wrote %s to %s (%s %s -> %s%s, trigger %s)",
             runtime.link.device_id,
-            prepared.value,
-            runtime.link.number_entity_id,
+            value,
+            description,
             reading.value,
             reading.unit,
             prepared.converted,

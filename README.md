@@ -129,6 +129,17 @@ The integration copies its bundled blueprints to `<config>/blueprints/automation
 
 To take an updated bundled version after editing a blueprint: delete your copy in `<config>/blueprints/automation/sonoff_zha/`, then reload the SONOFF ZHA Support integration (or restart HA).
 
+### Native feature: external temperature sync (no blueprint)
+
+Some SONOFF devices can show a temperature measured by *another* device. The blueprints above do that; the integration also ships it as a native feature, so there is nothing to install or configure: each supported device gets an **`External temperature source`** Select (外部温度来源) on its device page while its own external-temperature switch is on. Pick any `sensor.*` with the temperature device class (°C/°F/K, converted automatically — a device's own sensors are not offered), and the feature pushes that reading to the device on Home Assistant start, on every source update and every 15 minutes. The choice is stored in the integration's config entry, survives restarts, and the Select disappears again when the device's switch is turned off.
+
+| Model | Switch that gates it | How the temperature is written |
+| --- | --- | --- |
+| TRVZB / TRV-ZBT (radiator valves, Home Assistant's own quirk) | `External temperature sensor` | the quirk's external-temperature Number Entity, through `number.set_value` (the entity's own range and step apply) |
+| SNZB-02UL (E-ink sensor) | `Remote sensor source` | cluster `0xFC11`, attribute `0xFFF1`, endpoint 1, signed centidegrees — through `zha.set_zigbee_cluster_attribute`, the same attribute the bundled blueprint writes (clamped to −20…60 °C, 0.1 °C precision); **temperature only**, humidity and pressure stay with the blueprint |
+
+Which models are served is a data table, `features/remote_temperature/profiles.py`, and it is deliberately fail-closed: a model with no profile gets no Select and is never written to — the feature guesses nothing about devices it does not know. TP-WGZBA and SNZB-02DR2 have no profile yet (their remote-temperature settings are packed multi-field attributes that one target description cannot express; the module docstring records the details), so their blueprints keep covering them.
+
 ### What's in the package? (the `list_bundled_devices` action)
 
 With the integration enabled, Developer Tools → Actions (`设置 → 工具 → 动作`) offers **SONOFF ZHA Support: List bundled devices / 列出本包支持的设备**. It is a response action: one click returns every model this package currently supports, one row per model with the model ID, manufacturer, product name, bundled blueprints, real-device verification label, a link to the per-device usage guide and the live registration state (`registered: true` = this model's quirk is in effect right now). The top-level `real_device_verification` line counts how many of the listed models have been verified on real hardware so far. `count` is 24: the 21 device models of the table above plus three more model IDs the dual-channel water valve answers to (SWV-ZF2, SWV-ZN2E and SWV-ZN2U, in the table row that names three models). It is the one-click answer to "what does installing this package get me?" and doubles as the acceptance/demo view.
@@ -194,6 +205,8 @@ custom_components/sonoff_zha/     the integration (what the Marketplace installs
   manifest.json                   integration metadata, including the Marketplace categories (sensors, plugs_switches, garden_plants)
                                   and connectivity (zigbee)
   docs/devices/                   per-device usage guides (linked from the table above; shipped with the integration)
+  select.py                       the native feature's `External temperature source` Select entity
+  features/remote_temperature/    the native external-temperature feature (profiles, discovery, sync)
   quirk_check_logic.py            cold-start reload decision (pure, tested)
   blueprint_logic.py              blueprint copy decision (pure, tested)
 docs/acceptance/                  per-device real-device acceptance checklists (Chinese, for the verification effort — top level, not shipped with the integration)

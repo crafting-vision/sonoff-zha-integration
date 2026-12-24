@@ -10,9 +10,11 @@ The rules, in one place:
 - a source must declare ``device_class: temperature``, carry a numeric state
   and a unit this feature converts (°C, °F, K) — anything else is unusable
   and nothing is written;
-- a target's unit, minimum, maximum and step are read from the entity's own
-  state attributes; a bound that is present but unreadable makes the target
-  unusable rather than being guessed;
+- a Number target's unit, minimum, maximum and step are read from the entity's
+  own state attributes; a bound that is present but unreadable makes the target
+  unusable rather than being guessed. An Attribute target's bounds come from
+  its profile instead (``attribute_spec``), and its value is an integer the
+  profile's scale produced (``scale_value``);
 - the reading is converted to the target's unit, clamped into the target's
   range and snapped to the target's step;
 - whether the prepared value is written depends on the trigger: a state change
@@ -33,6 +35,7 @@ from .const import (
     UNIT_KELVIN,
     UNUSABLE_STATES,
 )
+from .profiles import AttributeTarget
 
 #: Attribute names a Home Assistant Number Entity exposes its limits under.
 ATTR_MIN = "min"
@@ -266,3 +269,32 @@ def should_write(value: float, last_written: float | None, *, force: bool) -> bo
     if force or last_written is None:
         return True
     return not math.isclose(value, last_written, rel_tol=0.0, abs_tol=1e-9)
+
+
+def attribute_spec(target: AttributeTarget) -> TargetSpec:
+    """Return what an Attribute Target accepts, as the sync can use it.
+
+    A Number Entity hands out its own unit and bounds; an attribute has no
+    state to read, so the profile's description of it becomes the spec — the
+    same convert, clamp and snap applies.
+    """
+    return TargetSpec(
+        unit=target.unit,
+        min_value=target.min_value,
+        max_value=target.max_value,
+        step=target.step,
+    )
+
+
+def scale_value(value: float, scale: float) -> int:
+    """Turn a value in the target's unit into the integer an attribute stores.
+
+    ``scale`` is what the device keeps the value multiplied by (100 for a
+    centidegree attribute). Halfway values go away from zero, which is what the
+    bundled blueprints' ``| round(0) | int`` does — the native feature and a
+    blueprint write the same number for the same reading.
+    """
+    scaled = value * scale
+    if scaled >= 0:
+        return int(math.floor(scaled + 0.5))
+    return -int(math.floor(-scaled + 0.5))

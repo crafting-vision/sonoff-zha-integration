@@ -10,8 +10,15 @@ end cover the glue that cannot be imported here.
 from __future__ import annotations
 
 import pathlib
+import types
 
-from features_support import fake_device, module, registry_entry, stored_sources
+from features_support import (
+    DEFAULT_IEEE,
+    fake_device,
+    module,
+    registry_entry,
+    stored_sources,
+)
 import pytest
 
 const = module("const")
@@ -24,8 +31,12 @@ manager_module = module("manager")
 
 _PACKAGE_DIR = pathlib.Path(__file__).parents[1] / "custom_components/sonoff_zha"
 
+AttributeTarget = profiles.AttributeTarget
+AttributeWriter = discovery.AttributeWriter
 DeviceLink = discovery.DeviceLink
 EntityRecord = discovery.EntityRecord
+NumberTarget = profiles.NumberTarget
+NumberWriter = discovery.NumberWriter
 SourceReading = sync.SourceReading
 TargetSpec = sync.TargetSpec
 
@@ -44,6 +55,11 @@ SWITCH_ID = "switch.trvzb_external_temperature_sensor"
 NUMBER_ID = "number.trvzb_external_temperature_sensor_value"
 OTHER_SWITCH_ID = "switch.hall_external_temperature_sensor"
 OTHER_NUMBER_ID = "number.hall_external_temperature_input"
+
+#: The SNZB-02UL only has its remote-source switch; its temperature is an
+#: attribute, so no entity of this device ever takes part in discovery.
+DISPLAY_SWITCH_ID = "switch.bedroom_remote_sensor_source"
+DISPLAY_IEEE = "00:12:4b:00:01:02:03:04"
 
 
 # --------------------------------------------------------------------------- #
@@ -77,12 +93,30 @@ def test_a_profiled_model_is_found_by_manufacturer_and_model():
 
     assert profile is not None
     assert profile.switch_keys == ("external_temperature_sensor",)
-    assert profile.target_keys == ("external_temperature_sensor_value",)
+    assert profile.target == NumberTarget(keys=("external_temperature_sensor_value",))
 
 
 def test_the_trv_zbt_model_shares_the_trvzb_profile():
     assert profiles.profile_for("SONOFF", "TRV-ZBT") is profiles.profile_for(
         "SONOFF", "TRVZB"
+    )
+
+
+def test_the_snzb_02ul_profile_names_a_cluster_attribute():
+    """The E-ink display has no Number Entity, only a virtual attribute."""
+    profile = profiles.profile_for("SONOFF", "SNZB-02UL")
+
+    assert profile is not None
+    assert profile.switch_keys == ("remote_sensor_source",)
+    assert profile.target == AttributeTarget(
+        cluster=0xFC11,
+        attribute=0xFFF1,
+        endpoint=1,
+        unit="°C",
+        scale=100.0,
+        min_value=-20.0,
+        max_value=60.0,
+        step=0.1,
     )
 
 
@@ -117,9 +151,10 @@ def _devices(
     device_id: str = "dev1",
     model: str = "TRVZB",
     manufacturer: str = "SONOFF",
+    ieee: str | None = DEFAULT_IEEE,
 ):
     """Resolve every given entity id to one device of that make and model."""
-    device = fake_device(device_id, model=model, manufacturer=manufacturer)
+    device = fake_device(device_id, model=model, manufacturer=manufacturer, ieee=ieee)
     return {entity_id: device for entity_id in entity_ids}.get
 
 
@@ -146,7 +181,7 @@ def test_a_profiled_device_with_both_entities_is_linked():
         DeviceLink(
             device_id="dev1",
             switch_entity_id=SWITCH_ID,
-            number_entity_id=NUMBER_ID,
+            writer=NumberWriter(NUMBER_ID),
         ),
     )
 
@@ -162,6 +197,40 @@ def test_the_trv_zbt_model_is_served_too():
     )
 
     assert len(links) == 1
+
+
+def test_an_attribute_target_is_linked_without_a_number_entity():
+    records = [_record(DISPLAY_SWITCH_ID, "remote_sensor_source")]
+    device_of = _devices(DISPLAY_SWITCH_ID, model="SNZB-02UL", ieee=DISPLAY_IEEE)
+
+    links = discovery.find_targets(records, device_of)
+
+    assert len(links) == 1
+    assert links[0].device_id == "dev1"
+    assert links[0].switch_entity_id == DISPLAY_SWITCH_ID
+    writer = links[0].writer
+    assert isinstance(writer, AttributeWriter)
+    assert writer.ieee == DISPLAY_IEEE
+    assert writer.target is profiles.profile_for("SONOFF", "SNZB-02UL").target
+
+
+def test_an_attribute_target_needs_a_zha_address():
+    """A display ZHA cannot reach over the air has nothing to write to."""
+    records = [_record(DISPLAY_SWITCH_ID, "remote_sensor_source")]
+    device_of = _devices(DISPLAY_SWITCH_ID, model="SNZB-02UL", ieee=None)
+
+    assert discovery.find_targets(records, device_of) == ()
+
+
+def test_a_number_target_does_not_need_a_zha_address():
+    records = [
+        _record(SWITCH_ID, "external_temperature_sensor"),
+        _record(NUMBER_ID, "external_temperature_sensor_value"),
+    ]
+
+    links = discovery.find_targets(records, _devices(SWITCH_ID, NUMBER_ID, ieee=None))
+
+    assert links == (DeviceLink("dev1", SWITCH_ID, NumberWriter(NUMBER_ID)),)
 
 
 def test_a_device_of_an_unlisted_model_is_not_served():
@@ -219,7 +288,7 @@ def test_a_key_that_only_contains_the_profile_key_is_not_matched():
         records, _devices(SWITCH_ID, NUMBER_ID, offset_id)
     )
 
-    assert links == (DeviceLink("dev1", SWITCH_ID, NUMBER_ID),)
+    assert links == (DeviceLink("dev1", SWITCH_ID, NumberWriter(NUMBER_ID)),)
 
 
 def test_an_entity_id_alone_is_not_enough():
@@ -273,7 +342,7 @@ def test_unrelated_entities_are_ignored():
 
     links = discovery.find_targets(records, _devices(*(r.entity_id for r in records)))
 
-    assert links == (DeviceLink("dev1", SWITCH_ID, NUMBER_ID),)
+    assert links == (DeviceLink("dev1", SWITCH_ID, NumberWriter(NUMBER_ID)),)
 
 
 def test_several_devices_are_linked_in_a_stable_order():
@@ -328,6 +397,33 @@ def test_a_device_select_has_its_own_unique_id():
 
     assert unique_id == "remote_temperature_dev1"
     assert unique_id.startswith(const.SELECT_UNIQUE_ID_PREFIX)
+
+
+@pytest.mark.parametrize(
+    "identifiers",
+    [
+        frozenset(),
+        {("mqtt", "0x1234")},  # a Zigbee2MQTT device
+        {("zha", "")},
+        {("zha", "   ")},
+        {("zha", None)},
+        {("not-a-pair",)},
+        {"not-a-tuple"},
+        None,
+    ],
+)
+def test_a_device_without_a_zha_address_has_no_ieee(identifiers):
+    device = types.SimpleNamespace(identifiers=identifiers)
+
+    assert discovery.zha_ieee(device) is None
+
+
+def test_the_zha_address_wins_among_several_identifiers():
+    device = types.SimpleNamespace(
+        identifiers={("zha", " 00:12:4b:00:01 "), ("mqtt", "0x1234")}
+    )
+
+    assert discovery.zha_ieee(device) == "00:12:4b:00:01"
 
 
 # --------------------------------------------------------------------------- #
@@ -649,6 +745,58 @@ def test_a_target_without_a_step_gets_the_converted_value():
 )
 def test_whether_an_unchanged_value_is_written(last_written, force, expected):
     assert sync.should_write(21.5, last_written, force=force) is expected
+
+
+# --------------------------------------------------------------------------- #
+# Writing an attribute target
+# --------------------------------------------------------------------------- #
+
+
+def _ultra_target() -> AttributeTarget:
+    """Return the SNZB-02UL's temperature attribute as its profile has it."""
+    return profiles.profile_for("SONOFF", "SNZB-02UL").target
+
+
+def test_an_attribute_target_brings_its_own_bounds():
+    assert sync.attribute_spec(_ultra_target()) == TargetSpec(
+        unit="°C", min_value=-20.0, max_value=60.0, step=0.1
+    )
+
+
+@pytest.mark.parametrize(
+    ("value", "scale", "expected"),
+    [
+        (21.5, 100.0, 2150),
+        (-12.34, 100.0, -1234),
+        (0.0, 100.0, 0),
+        (21.26, 100.0, 2126),
+        (21.5, 1.0, 22),  # half goes away from zero, as in the blueprints
+        (-21.5, 1.0, -22),
+    ],
+)
+def test_the_value_is_scaled_to_what_the_attribute_stores(value, scale, expected):
+    assert sync.scale_value(value, scale) == expected
+
+
+def test_an_attribute_target_is_converted_clamped_and_scaled():
+    target = _ultra_target()
+    reading = SourceReading(68.0, "°F")
+
+    prepared = sync.prepare_value(reading, sync.attribute_spec(target))
+
+    assert prepared.value == 20.0
+    assert sync.scale_value(prepared.value, target.scale) == 2000
+
+
+def test_a_reading_outside_the_window_is_clamped_to_its_edge():
+    target = _ultra_target()
+    reading = SourceReading(75.0, "°C")
+
+    prepared = sync.prepare_value(reading, sync.attribute_spec(target))
+
+    assert prepared.value == 60.0
+    assert prepared.clamped is True
+    assert sync.scale_value(prepared.value, target.scale) == 6000
 
 
 # --------------------------------------------------------------------------- #

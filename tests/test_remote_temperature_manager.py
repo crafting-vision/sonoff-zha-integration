@@ -11,6 +11,7 @@ Assistant and without a Zigbee radio.
 from __future__ import annotations
 
 import logging
+from typing import Any
 
 from features_support import (
     AsyncAdder,
@@ -47,6 +48,11 @@ SWITCH_ID = "switch.trvzb_external_temperature_sensor"
 NUMBER_ID = "number.trvzb_external_temperature_sensor_value"
 OTHER_SWITCH_ID = "switch.hall_external_temperature_sensor"
 OTHER_NUMBER_ID = "number.hall_external_temperature_sensor_value"
+
+#: The SNZB-02UL: an attribute target, with no Number Entity of its own.
+DISPLAY_DEVICE_ID = "dev_02ul"
+DISPLAY_SWITCH_ID = "switch.bedroom_remote_sensor_source"
+DISPLAY_IEEE = "00:12:4b:00:01:02:03:04"
 
 
 def build(
@@ -97,6 +103,11 @@ async def start(
 def written(hass: FakeHass) -> list[float]:
     """Every value written through ``number.set_value``, in order."""
     return [data["value"] for data in hass.services.calls_to("number", "set_value")]
+
+
+def attribute_writes(hass: FakeHass) -> list[dict[str, Any]]:
+    """Every ``zha.set_zigbee_cluster_attribute`` payload, in order."""
+    return hass.services.calls_to("zha", "set_zigbee_cluster_attribute")
 
 
 # --------------------------------------------------------------------------- #
@@ -388,6 +399,149 @@ async def test_a_failing_write_is_reported_and_retried(monkeypatch, caplog):
 
 
 # --------------------------------------------------------------------------- #
+# An attribute target: the SNZB-02UL
+# --------------------------------------------------------------------------- #
+
+
+def build_display(
+    *,
+    switch: str = "on",
+    source: str | None = "21.5",
+    ieee: str | None = DISPLAY_IEEE,
+) -> tuple[FakeHass, FeatureSeams, object]:
+    """Return a Home Assistant holding one SNZB-02UL and a source sensor."""
+    states = {DISPLAY_SWITCH_ID: switch_state(switch)}
+    if source is not None:
+        states[SOURCE_ID] = source_state(source)
+    hass = FakeHass(states)
+    seams = FeatureSeams(
+        entries=[
+            registry_entry(
+                DISPLAY_SWITCH_ID, DISPLAY_DEVICE_ID, "remote_sensor_source"
+            )
+        ],
+        devices={
+            DISPLAY_SWITCH_ID: fake_device(
+                DISPLAY_DEVICE_ID, model="SNZB-02UL", ieee=ieee
+            )
+        },
+    )
+    entry = fake_entry(
+        stored_sources(**{DISPLAY_DEVICE_ID: SOURCE_ID}) if source else None
+    )
+    return hass, seams, entry
+
+
+async def test_a_display_is_served_without_a_number_entity(monkeypatch):
+    hass, seams, entry = build_display()
+
+    manager, adder = await start(hass, entry, seams, monkeypatch)
+
+    assert manager.device_ids == (DISPLAY_DEVICE_ID,)
+    assert len(adder.added) == 1
+    assert seams.subscribed_entities() == [SOURCE_ID, DISPLAY_SWITCH_ID]
+
+
+async def test_the_attribute_is_written_through_the_zha_service(monkeypatch):
+    hass, seams, entry = build_display()
+
+    await start(hass, entry, seams, monkeypatch)
+
+    assert attribute_writes(hass) == [
+        {
+            "ieee": DISPLAY_IEEE,
+            "endpoint_id": 1,
+            "cluster_id": 0xFC11,
+            "cluster_type": "in",
+            "attribute": 0xFFF1,
+            "value": 2150,
+        }
+    ]
+    # There is no Number Entity on this device, so none is ever called.
+    assert written(hass) == []
+
+
+@pytest.mark.parametrize(
+    ("state", "unit", "value"),
+    [("21.5", "°C", 2150), ("68", "°F", 2000), ("293.15", "K", 2000)],
+)
+async def test_the_reading_is_converted_then_scaled(
+    monkeypatch, state, unit, value
+):
+    hass, seams, entry = build_display(source=state)
+    hass.set_state(SOURCE_ID, source_state(state, unit))
+
+    await start(hass, entry, seams, monkeypatch)
+
+    assert [call["value"] for call in attribute_writes(hass)] == [value]
+
+
+async def test_a_reading_outside_the_display_window_is_clamped(monkeypatch):
+    hass, seams, entry = build_display(source="75")
+
+    await start(hass, entry, seams, monkeypatch)
+
+    assert [call["value"] for call in attribute_writes(hass)] == [6000]
+
+
+async def test_an_unchanged_attribute_value_is_written_again_only_on_a_timer(
+    monkeypatch,
+):
+    hass, seams, entry = build_display()
+    await start(hass, entry, seams, monkeypatch)
+
+    hass.set_state(SOURCE_ID, source_state("21.5"))
+    seams.fire_state_change(SOURCE_ID)
+    await hass.drain()
+
+    assert len(attribute_writes(hass)) == 1
+
+    seams.fire_interval()
+    await hass.drain()
+
+    assert len(attribute_writes(hass)) == 2
+
+
+async def test_a_display_without_a_zha_address_is_not_served(monkeypatch):
+    hass, seams, entry = build_display(ieee=None)
+
+    manager, adder = await start(hass, entry, seams, monkeypatch)
+
+    assert manager.device_ids == ()
+    assert adder.added == []
+    assert attribute_writes(hass) == []
+
+
+async def test_a_failing_attribute_write_is_reported_and_retried(monkeypatch, caplog):
+    hass, seams, entry = build_display()
+    hass.services.errors[("zha", "set_zigbee_cluster_attribute")] = RuntimeError(
+        "the display is asleep"
+    )
+
+    with caplog.at_level(logging.WARNING, logger=manager_module.__name__):
+        await start(hass, entry, seams, monkeypatch)
+
+    assert "the display is asleep" in caplog.text
+    assert len(attribute_writes(hass)) == 1
+
+    hass.services.errors.clear()
+    seams.fire_interval()
+    await hass.drain()
+
+    assert len(attribute_writes(hass)) == 2
+
+
+async def test_the_attribute_target_is_described_in_the_log(monkeypatch, caplog):
+    hass, seams, entry = build_display()
+
+    with caplog.at_level(logging.INFO, logger=manager_module.__name__):
+        await start(hass, entry, seams, monkeypatch)
+
+    assert "cluster 0xFC11 attribute 0xFFF1" in caplog.text
+    assert "wrote 2150" in caplog.text
+
+
+# --------------------------------------------------------------------------- #
 # Discovery and several devices
 # --------------------------------------------------------------------------- #
 
@@ -549,6 +703,51 @@ async def test_a_broken_device_does_not_stop_the_others(monkeypatch):
 
     assert len(manager.device_ids) == 2
     assert written(hass) == [21.5]
+
+
+async def test_a_device_that_cannot_be_followed_does_not_stop_the_others(monkeypatch):
+    """An exploding device must not cost the user every device after it."""
+
+    class ExplodingSwitch:
+        """A switch whose state cannot even be read."""
+
+        attributes: dict[str, Any] = {}
+
+        @property
+        def state(self):
+            raise RuntimeError("the state machine is on fire")
+
+    hass, seams, entry = build()
+    manager, adder = await start(hass, entry, seams, monkeypatch)
+    # dev_02ul sorts before dev_hall, so the broken one is followed first.
+    hass.states_by_id[DISPLAY_SWITCH_ID] = ExplodingSwitch()
+    seams.entries.append(
+        registry_entry(DISPLAY_SWITCH_ID, DISPLAY_DEVICE_ID, "remote_sensor_source")
+    )
+    seams.devices[DISPLAY_SWITCH_ID] = fake_device(
+        DISPLAY_DEVICE_ID, model="SNZB-02UL"
+    )
+    seams.known_devices.add(DISPLAY_DEVICE_ID)
+    hass.set_state(OTHER_SWITCH_ID, switch_state("on"))
+    hass.set_state(OTHER_NUMBER_ID, target_state())
+    hass.set_state(OTHER_SOURCE_ID, source_state("18.0"))
+    seams.entries += [
+        registry_entry(OTHER_SWITCH_ID, OTHER_DEVICE_ID, "external_temperature_sensor"),
+        registry_entry(
+            OTHER_NUMBER_ID, OTHER_DEVICE_ID, "external_temperature_sensor_value"
+        ),
+    ]
+    seams.devices[OTHER_SWITCH_ID] = fake_device(OTHER_DEVICE_ID)
+    seams.devices[OTHER_NUMBER_ID] = fake_device(OTHER_DEVICE_ID)
+    seams.known_devices.add(OTHER_DEVICE_ID)
+    entry.options["remote_temperature_sources"][OTHER_DEVICE_ID] = OTHER_SOURCE_ID
+
+    hass.bus.fire(const.EVENT_ENTITY_REGISTRY_UPDATED)
+    await hass.drain()
+
+    assert OTHER_DEVICE_ID in manager.device_ids
+    assert len(adder.added) == 2
+    assert written(hass) == [21.5, 18.0]
 
 
 # --------------------------------------------------------------------------- #

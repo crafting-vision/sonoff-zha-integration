@@ -32,12 +32,26 @@ SOURCE_DEVICE_CLASS = "temperature"
 SOURCE_DOMAIN = "sensor"
 
 #: The domains a device's external-temperature settings live in. Which
-#: translation keys they carry is decided per model (see ``profiles.py``).
+#: translation keys they carry and how the value is written is decided per
+#: model (see ``profiles.py``).
 SWITCH_DOMAIN = "switch"
 NUMBER_DOMAIN = "number"
 
 #: Only entities this platform owns are ever read or written.
 ZHA_PLATFORM = "zha"
+
+#: ZHA's device registry identifier domain. An ``AttributeTarget`` is addressed
+#: by IEEE address, which is the second half of this identifier — the same
+#: thing the bundled blueprints read with ``device_attr(…, 'identifiers')``.
+ZHA_IDENTIFIER = ZHA_PLATFORM
+
+#: The service an ``AttributeTarget`` is written through, and the fixed parts
+#: of its payload. They are Home Assistant's and ZHA's own names; spelling them
+#: out here keeps this package importable without Home Assistant, the same way
+#: the units above are.
+DOMAIN_ZHA = "zha"
+SERVICE_ZHA_SET_ATTRIBUTE = "set_zigbee_cluster_attribute"
+CLUSTER_TYPE_IN = "in"
 
 #: Temperature units this feature converts between. They are Home Assistant's
 #: ``UnitOfTemperature`` values; the constants are spelled out here so this
@@ -56,8 +70,8 @@ UNUSABLE_STATES = frozenset({STATE_UNKNOWN, STATE_UNAVAILABLE})
 STATE_ON = "on"
 STATE_OFF = "off"
 
-#: The service a device's temperature is written through — Home Assistant's
-#: public one; no Zigbee cluster and no ZHA private API is touched.
+#: The service a Number target is written through — Home Assistant's public
+#: one. An Attribute target goes to ZHA's service instead (see above).
 DOMAIN_NUMBER = "number"
 SERVICE_NUMBER_SET_VALUE = "set_value"
 
